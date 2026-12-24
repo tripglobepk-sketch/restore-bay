@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="200" height="200" viewBox="0 0 200 200"><defs>
+<linearGradient id="tileBg" x1="0" y1="0" x2="0" y2="1">
+  <stop offset="0" stop-color="#fdf6e8"/><stop offset="1" stop-color="#e7d6bd"/></linearGradient>
+<linearGradient id="tileBgCool" x1="0" y1="0" x2="0" y2="1">
+  <stop offset="0" stop-color="#f2fbff"/><stop offset="1" stop-color="#cfe6f2"/></linearGradient>
+<linearGradient id="ink" x1="0" y1="0" x2="0.2" y2="1">
+  <stop offset="0" stop-color="#3d4f5c"/><stop offset="1" stop-color="#1b262e"/></linearGradient>
+<linearGradient id="accent" x1="0" y1="0" x2="0" y2="1">
+  <stop offset="0" stop-color="#ffd15c"/><stop offset="1" stop-color="#f59a26"/></linearGradient>
+<linearGradient id="teal" x1="0" y1="0" x2="0" y2="1">
+  <stop offset="0" stop-color="#67e0d2"/><stop offset="1" stop-color="#1a9c93"/></linearGradient>
+<linearGradient id="red" x1="0" y1="0" x2="0" y2="1">
+  <stop offset="0" stop-color="#ff8a72"/><stop offset="1" stop-color="#cf3a26"/></linearGradient>
+<linearGradient id="steel" x1="0" y1="0" x2="0.4" y2="1">
+  <stop offset="0" stop-color="#ffffff"/><stop offset="0.45" stop-color="#c3ced6"/>
+  <stop offset="1" stop-color="#7d8d99"/></linearGradient>
+</defs><circle cx="100" cy="104" r="74" fill="#1a1f23"/><circle cx="100" cy="104" r="74" fill="none" stroke="#2c343a" stroke-width="10"/><circle cx="100" cy="104" r="40" fill="#8d99a3"/><circle cx="100" cy="104" r="26" fill="#5b6873"/><g fill="#39434c"><rect x="94" y="60" width="12" height="20" rx="4" transform="rotate(0 100 104)"/><rect x="94" y="60" width="12" height="20" rx="4" transform="rotate(45 100 104)"/><rect x="94" y="60" width="12" height="20" rx="4" transform="rotate(90 100 104)"/><rect x="94" y="60" width="12" height="20" rx="4" transform="rotate(135 100 104)"/><rect x="94" y="60" width="12" height="20" rx="4" transform="rotate(180 100 104)"/><rect x="94" y="60" width="12" height="20" rx="4" transform="rotate(225 100 104)"/><rect x="94" y="60" width="12" height="20" rx="4" transform="rotate(270 100 104)"/><rect x="94" y="60" width="12" height="20" rx="4" transform="rotate(315 100 104)"/></g></svg>

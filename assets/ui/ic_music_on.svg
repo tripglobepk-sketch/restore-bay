@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256"><defs>
+<linearGradient id="tileBg" x1="0" y1="0" x2="0" y2="1">
+  <stop offset="0" stop-color="#fdf6e8"/><stop offset="1" stop-color="#e7d6bd"/></linearGradient>
+<linearGradient id="tileBgCool" x1="0" y1="0" x2="0" y2="1">
+  <stop offset="0" stop-color="#f2fbff"/><stop offset="1" stop-color="#cfe6f2"/></linearGradient>
+<linearGradient id="ink" x1="0" y1="0" x2="0.2" y2="1">
+  <stop offset="0" stop-color="#3d4f5c"/><stop offset="1" stop-color="#1b262e"/></linearGradient>
+<linearGradient id="accent" x1="0" y1="0" x2="0" y2="1">
+  <stop offset="0" stop-color="#ffd15c"/><stop offset="1" stop-color="#f59a26"/></linearGradient>
+<linearGradient id="teal" x1="0" y1="0" x2="0" y2="1">
+  <stop offset="0" stop-color="#67e0d2"/><stop offset="1" stop-color="#1a9c93"/></linearGradient>
+<linearGradient id="red" x1="0" y1="0" x2="0" y2="1">
+  <stop offset="0" stop-color="#ff8a72"/><stop offset="1" stop-color="#cf3a26"/></linearGradient>
+<linearGradient id="steel" x1="0" y1="0" x2="0.4" y2="1">
+  <stop offset="0" stop-color="#ffffff"/><stop offset="0.45" stop-color="#c3ced6"/>
+  <stop offset="1" stop-color="#7d8d99"/></linearGradient>
+</defs><rect x="8" y="12" width="240" height="240" rx="62" fill="#1b262e" opacity="0.18"/><rect x="8" y="8" width="240" height="240" rx="62" fill="url(#tileBgCool)"/><rect x="14" y="14" width="228" height="228" rx="57" fill="none" stroke="#ffffff" stroke-width="3" opacity="0.55"/><path d="M 44,92 Q 44,34 104,34 L 152,34 Q 132,58 96,66 Q 62,74 52,104 Z" fill="#ffffff" opacity="0.30"/><path d="M 108,166 L 108,84 L 172,70 L 172,150" stroke="url(#ink)" stroke-width="12" fill="none"/><circle cx="96" cy="170" r="20" fill="url(#ink)"/><circle cx="160" cy="154" r="20" fill="url(#ink)"/><rect x="104" y="82" width="70" height="14" fill="url(#ink)"/></svg>

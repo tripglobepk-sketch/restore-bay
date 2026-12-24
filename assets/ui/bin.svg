@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="320" height="320" viewBox="0 0 320 320"><defs>
+<linearGradient id="tileBg" x1="0" y1="0" x2="0" y2="1">
+  <stop offset="0" stop-color="#fdf6e8"/><stop offset="1" stop-color="#e7d6bd"/></linearGradient>
+<linearGradient id="tileBgCool" x1="0" y1="0" x2="0" y2="1">
+  <stop offset="0" stop-color="#f2fbff"/><stop offset="1" stop-color="#cfe6f2"/></linearGradient>
+<linearGradient id="ink" x1="0" y1="0" x2="0.2" y2="1">
+  <stop offset="0" stop-color="#3d4f5c"/><stop offset="1" stop-color="#1b262e"/></linearGradient>
+<linearGradient id="accent" x1="0" y1="0" x2="0" y2="1">
+  <stop offset="0" stop-color="#ffd15c"/><stop offset="1" stop-color="#f59a26"/></linearGradient>
+<linearGradient id="teal" x1="0" y1="0" x2="0" y2="1">
+  <stop offset="0" stop-color="#67e0d2"/><stop offset="1" stop-color="#1a9c93"/></linearGradient>
+<linearGradient id="red" x1="0" y1="0" x2="0" y2="1">
+  <stop offset="0" stop-color="#ff8a72"/><stop offset="1" stop-color="#cf3a26"/></linearGradient>
+<linearGradient id="steel" x1="0" y1="0" x2="0.4" y2="1">
+  <stop offset="0" stop-color="#ffffff"/><stop offset="0.45" stop-color="#c3ced6"/>
+  <stop offset="1" stop-color="#7d8d99"/></linearGradient>
+</defs><defs><linearGradient id="binG" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#e8c88e"/><stop offset="1" stop-color="#b98a4e"/></linearGradient><linearGradient id="linerG" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3a434c"/><stop offset="1" stop-color="#141a1f"/></linearGradient></defs><path d="M 74,150 L 246,150 L 232,300 L 88,300 Z" fill="url(#binG)"/><path d="M 74,150 L 246,150 L 244,168 L 76,168 Z" fill="#f4e0bb" opacity="0.7"/><g stroke="#a5783d" stroke-width="4" opacity="0.7"><path d="M 96,172 L 100,296"/><path d="M 124,172 L 126,296"/><path d="M 152,172 L 152,296"/><path d="M 180,172 L 178,296"/><path d="M 208,172 L 204,296"/></g><path d="M 60,120 Q 160,86 260,120 L 250,168 Q 160,140 70,168 Z" fill="url(#linerG)"/><path d="M 60,120 Q 160,86 260,120 L 256,136 Q 160,106 64,136 Z" fill="#4d5964" opacity="0.9"/><path d="M 84,134 Q 130,120 150,150" stroke="#6b7a86" stroke-width="6" fill="none" opacity="0.8"/><path d="M 200,126 Q 230,134 240,156" stroke="#6b7a86" stroke-width="6" fill="none" opacity="0.7"/></svg>
