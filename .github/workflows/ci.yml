@@ -170,9 +170,14 @@ jobs:
           cat "$CFG" | tail -6
 
       - name: Export Android APK
+        env:
+          KS: ${{ steps.signing.outputs.keystore }}
+          KS_USER: ${{ steps.signing.outputs.ks_user }}
+          KS_PASS: ${{ steps.signing.outputs.ks_pass }}
         run: |
           set -o pipefail
           mkdir -p build/android
+          python3 tools/ci_set_keystore.py
           "$GODOT_BIN" --headless --path . --import 2>&1 | tail -3
           "$GODOT_BIN" --headless --path . --export-release "Android" build/android/restore-bay-release.apk 2>&1 | tee build-android.log
           test -s build/android/restore-bay-release.apk
