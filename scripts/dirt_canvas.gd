@@ -31,6 +31,8 @@ var wasted_time := 0.0
 var strokes := 0
 
 var _last_uv := Vector2(-1, -1)
+var _pointer_down := false
+var _idle := 0.0
 var _dirty := false
 var _target_layer := "mud"
 var _total_work := 1
@@ -188,18 +190,50 @@ func _draw() -> void:
 func _gui_input(event: InputEvent) -> void:
 	if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT:
 		if event.pressed:
-			begin_stroke(event.position)
+			if not _pointer_down:
+				_pointer_down = true
+				begin_stroke(event.position)
 		else:
+			_pointer_down = false
 			end_stroke()
 		accept_event()
-	elif event is InputEventMouseMotion and active:
+	elif event is InputEventMouseMotion and active and _pointer_down:
 		move_stroke(event.position)
 		accept_event()
 
 
+## Raw touch events. A phone does not always report the emulated mouse button as
+## held, so the stroke follows the finger directly instead of polling input.
+func _input(event: InputEvent) -> void:
+	if not is_visible_in_tree() or mouse_filter == MOUSE_FILTER_IGNORE:
+		return
+	if event is InputEventScreenTouch:
+		var local := _to_local(event.position)
+		if event.pressed:
+			if _pointer_down or not Rect2(Vector2.ZERO, size).has_point(local):
+				return
+			_pointer_down = true
+			begin_stroke(local)
+		else:
+			_pointer_down = false
+			end_stroke()
+	elif event is InputEventScreenDrag:
+		var local := _to_local(event.position)
+		if not _pointer_down or not Rect2(Vector2.ZERO, size).has_point(local):
+			return
+		move_stroke(local)
+
+
+func _to_local(viewport_pos: Vector2) -> Vector2:
+	return get_global_transform_with_canvas().affine_inverse() * viewport_pos
+
+
 func _process(delta: float) -> void:
-	if active and not Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT):
-		end_stroke()
+	if active:
+		_idle += delta
+		# a still finger sends no events, so close the stroke after a pause
+		if _idle > 1.2:
+			end_stroke()
 	if _dirty:
 		for layer in masks.keys():
 			mask_textures[layer].update(masks[layer])
@@ -210,6 +244,7 @@ func begin_stroke(local_pos: Vector2) -> void:
 	if size.x <= 0.0:
 		return
 	active = true
+	_idle = 0.0
 	_last_uv = _to_uv(local_pos)
 	strokes += 1
 	var mode := String(tool_data.get("mode", "remove"))
@@ -220,6 +255,7 @@ func begin_stroke(local_pos: Vector2) -> void:
 func move_stroke(local_pos: Vector2) -> void:
 	if not active:
 		return
+	_idle = 0.0
 	var uv := _to_uv(local_pos)
 	if _last_uv.x < 0.0:
 		_last_uv = uv
@@ -241,6 +277,7 @@ func end_stroke() -> void:
 	if not active:
 		return
 	active = false
+	_idle = 0.0
 	_last_uv = Vector2(-1, -1)
 	AudioFX.stop_loop()
 	_update_progress()

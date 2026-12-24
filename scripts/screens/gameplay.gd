@@ -42,6 +42,7 @@ var elapsed := 0.0
 var running := false
 var trash_items: Array[Control] = []
 var trash_left := 0
+var _pointer_idle := 0.0
 var repaired: Array[String] = []
 var pending_repairs: Array[String] = []
 
@@ -325,6 +326,7 @@ func _start_stage(index: int) -> void:
 	stage_label.text = String(st["title"])
 	stage_counter.text = "%d / %d" % [index + 1, STAGES.size()]
 	hint_label.text = st["hint"]
+	drag_item = null
 	_update_chips()
 	progress_bar.value = 0.0
 	progress = 0.0
@@ -465,13 +467,12 @@ func _spawn_trash() -> void:
 		var s := 104.0 + float((i * 37) % 30)
 		item.size = Vector2(s, s)
 		item.custom_minimum_size = Vector2(s, s)
-		item.mouse_filter = MOUSE_FILTER_STOP
+		item.mouse_filter = MOUSE_FILTER_IGNORE
 		var a: Vector2 = anchors[i % anchors.size()]
 		a += Vector2(float((i * 13) % 7) * 0.006 - 0.02, float((i * 29) % 9) * 0.008 - 0.03)
 		item.set_meta("anchor", a)
 		item.set_meta("home", a)
 		item.rotation_degrees = float((i * 47) % 40) - 20.0
-		item.pressed.connect(_pick_trash.bind(item))
 		garbage_layer.add_child(item)
 		trash_items.append(item)
 	_place_trash()
@@ -488,8 +489,46 @@ func _place_trash() -> void:
 		it.position = Vector2(a.x * r.x, a.y * r.y) - it.size * 0.5
 
 
-func _pick_trash(item: Control) -> void:
+## Rubbish is picked up on press, not on release, so the item follows the
+## finger. Touch events are used directly because a phone does not always
+## report the emulated mouse button as held during a drag.
+func _input(event: InputEvent) -> void:
 	if stage_index != 0 or not stage_active:
+		return
+	if event is InputEventScreenTouch:
+		_pointer((event as InputEventScreenTouch).position, (event as InputEventScreenTouch).pressed)
+	elif event is InputEventScreenDrag:
+		if drag_item != null:
+			_move_drag_to((event as InputEventScreenDrag).position)
+	elif event is InputEventMouseButton:
+		var mb := event as InputEventMouseButton
+		if mb.button_index == MOUSE_BUTTON_LEFT:
+			_pointer(mb.position, mb.pressed)
+	elif event is InputEventMouseMotion and drag_item != null:
+		_move_drag_to((event as InputEventMouseMotion).position)
+
+
+func _pointer(pos: Vector2, pressed: bool) -> void:
+	_pointer_idle = 0.0
+	if pressed:
+		if drag_item == null:
+			_try_pick_at(pos)
+	elif drag_item != null:
+		_drop_trash()
+
+
+func _try_pick_at(pos: Vector2) -> void:
+	var best: Control = null
+	for it in trash_items:
+		if is_instance_valid(it) and it.get_global_rect().grow(12).has_point(pos):
+			best = it
+	if best != null:
+		_pick_trash(best)
+		_move_drag_to(pos)
+
+
+func _pick_trash(item: Control) -> void:
+	if drag_item != null or stage_index != 0 or not stage_active:
 		return
 	AudioFX.play("ui_pop", randf_range(1.0, 1.15))
 	Haptics.tap()
@@ -498,38 +537,46 @@ func _pick_trash(item: Control) -> void:
 	var tw := item.create_tween()
 	tw.tween_property(item, "scale", Vector2(1.15, 1.15), 0.12)
 	drag_item = item
+	_pointer_idle = 0.0
 
 
 func _process(delta: float) -> void:
 	if running and stage_active:
 		elapsed += delta
 		time_label.text = "%d:%02d" % [int(elapsed) / 60, int(elapsed) % 60]
-	_drag_trash()
+	_pointer_idle += delta
+	# if a release event is lost the item must not stay stuck to the finger
+	if drag_item != null and _pointer_idle > 5.0:
+		_drop_trash()
 	_spawn_tool_particles(delta)
 	_place_bin()
 
 
-func _drag_trash() -> void:
+func _move_drag_to(pos: Vector2) -> void:
+	if drag_item == null or not is_instance_valid(drag_item):
+		return
+	drag_item.position = pos - garbage_layer.global_position - drag_item.size * 0.5
+	_pointer_idle = 0.0
+
+
+func _drop_trash() -> void:
 	if drag_item == null:
+		drag_item = null
 		return
 	if not is_instance_valid(drag_item):
 		drag_item = null
 		return
-	var mouse := get_global_mouse_position()
-	var local := mouse - garbage_layer.global_position
-	drag_item.position = local - drag_item.size * 0.5
-	if not Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT):
-		var centre := drag_item.position + drag_item.size * 0.5 + garbage_layer.global_position
-		if bin.get_global_rect().grow(46).has_point(centre):
-			_collect_trash(drag_item)
-		else:
-			var home: Vector2 = drag_item.get_meta("home")
-			var r := garbage_layer.size
-			var tw := drag_item.create_tween()
-			tw.tween_property(drag_item, "position",
-				Vector2(home.x * r.x, home.y * r.y) - drag_item.size * 0.5, 0.22) \
-				.set_trans(Tween.TRANS_BACK)
-		drag_item = null
+	var centre := drag_item.position + drag_item.size * 0.5 + garbage_layer.global_position
+	if bin.get_global_rect().grow(52).has_point(centre):
+		_collect_trash(drag_item)
+	else:
+		var home: Vector2 = drag_item.get_meta("home")
+		var r := garbage_layer.size
+		var tw := drag_item.create_tween()
+		tw.tween_property(drag_item, "position",
+			Vector2(home.x * r.x, home.y * r.y) - drag_item.size * 0.5, 0.22) \
+			.set_trans(Tween.TRANS_BACK)
+	drag_item = null
 
 
 func _collect_trash(item: Control) -> void:
