@@ -29,7 +29,8 @@ jobs:
           "$GODOT_BIN" --version
 
       - name: Import project
-        run: "$GODOT_BIN" --headless --path . --import 2>&1 | tee build-import.log
+        run: |
+          "$GODOT_BIN" --headless --path . --import 2>&1 | tee build-import.log
 
       - name: Check every script for parse errors
         run: |
