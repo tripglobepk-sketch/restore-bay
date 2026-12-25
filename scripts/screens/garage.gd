@@ -140,8 +140,8 @@ func _inspect(vehicle: Dictionary) -> void:
 	for view in ["Body", "Front detail", "Interior"]:
 		var button := UITheme.button(view, "", 20)
 		button.pressed.connect(func():
-			match view:
-				"Body": image.texture = car
-				"Front detail": image.texture = closeup
-				_: image.texture = load(vehicle["interior"]))
+			if view == "Interior":
+				image.texture = load(vehicle["interior"])
+			else:
+				image.texture = car if view == "Body" else closeup)
 		frame.add_child(button)

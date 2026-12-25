@@ -677,7 +677,7 @@ func _spawn_tool_particles(delta: float) -> void:
 	if particle_clock < 0.035:
 		return
 	particle_clock = 0.0
-	var local := get_global_mouse_position() - global_position
+	var local := canvas.global_position + canvas.touch_position - global_position
 	match String(tool["particle"]):
 		"water":
 			FX.burst(self, local, "res://assets/tex/droplet.png", Color(0.85, 0.96, 1, 0.9),
@@ -764,13 +764,28 @@ func _finish_level() -> void:
 	})
 
 
+func _notification(what: int) -> void:
+	if what in [NOTIFICATION_APPLICATION_PAUSED, NOTIFICATION_APPLICATION_FOCUS_OUT] and running and stage_active:
+		_ask_pause()
+
+
 func _ask_pause() -> void:
+	if not running or not stage_active:
+		return
+	stage_active = false
+	if drag_item != null:
+		drag_item = null
+		_place_trash()
+	var canvas := interior if interior.visible else exterior
+	var old_filter := canvas.mouse_filter
+	canvas.cancel_input()
 	AudioFX.play("ui_back")
 	var dim := ColorRect.new()
 	dim.color = Color(0.01, 0.04, 0.06, 0.7)
 	dim.set_anchors_and_offsets_preset(PRESET_FULL_RECT)
 	dim.mouse_filter = MOUSE_FILTER_STOP
 	overlay.add_child(dim)
+	center_layer.move_to_front()
 	var card := UITheme.panel(24)
 	var v := VBoxContainer.new()
 	v.add_theme_constant_override("separation", 12)
@@ -780,6 +795,8 @@ func _ask_pause() -> void:
 	var resume := UITheme.primary_button("Keep working", "res://assets/ui/ic_play.svg")
 	resume.pressed.connect(func():
 		AudioFX.play("ui_click")
+		canvas.mouse_filter = old_filter
+		stage_active = true
 		dim.queue_free()
 		card.queue_free())
 	v.add_child(resume)

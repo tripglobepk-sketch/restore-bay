@@ -278,6 +278,8 @@ func move_stroke(local_pos: Vector2) -> void:
 		var t := float(i + 1) / steps
 		var p := _last_uv.lerp(uv, t)
 		_apply_point(p, per_step_dt)
+		if not active:
+			return
 	_last_uv = uv
 
 

@@ -69,12 +69,17 @@ func _merge(base: Dictionary, over: Dictionary) -> Dictionary:
 
 
 func save_profile() -> void:
-	var f := FileAccess.open(SAVE_PATH, FileAccess.WRITE)
+	var f := FileAccess.open(SAVE_PATH + ".tmp", FileAccess.WRITE)
 	if f == null:
 		push_warning("cannot write profile")
 		return
 	f.store_string(JSON.stringify(data, "\t"))
+	f.flush()
+	var error := f.get_error()
 	f.close()
+	var path := ProjectSettings.globalize_path(SAVE_PATH)
+	if error != OK or DirAccess.rename_absolute(path + ".tmp", path) != OK:
+		push_warning("could not replace saved profile")
 
 
 # ------------------------------------------------------------------ money
