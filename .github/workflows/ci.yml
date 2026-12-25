@@ -17,6 +17,10 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+      - name: Bake vehicle artwork
+        run: |
+          python3 -m pip install Pillow==11.3.0
+          python3 tools/fleet.py
 
       - name: Install Godot ${{ env.GODOT_VERSION }}
         run: |
@@ -68,6 +72,10 @@ jobs:
     needs: test
     steps:
       - uses: actions/checkout@v4
+      - name: Bake vehicle artwork
+        run: |
+          python3 -m pip install Pillow==11.3.0
+          python3 tools/fleet.py
 
       - name: Install Godot and export templates
         run: |
@@ -102,6 +110,10 @@ jobs:
     needs: test
     steps:
       - uses: actions/checkout@v4
+      - name: Bake vehicle artwork
+        run: |
+          python3 -m pip install Pillow==11.3.0
+          python3 tools/fleet.py
 
       - uses: actions/setup-java@v4
         with:
@@ -167,7 +179,7 @@ jobs:
           export/android/release_keystore_user = "${{ steps.signing.outputs.ks_user }}"
           export/android/release_keystore_pass = "${{ steps.signing.outputs.ks_pass }}"
           EOF
-          cat "$CFG" | tail -6
+          # Never echo signing settings.
 
       - name: Export Android APK
         env:

@@ -14,9 +14,7 @@ created for this project. Project licence: MIT (see `LICENSE`).
 
 ## Art
 
-* Vehicle exteriors and interiors: original vector illustrations produced by
-  `tools/art_vehicles.py`. No real vehicle, brand or logo is depicted; the hood
-  emblem is an abstract sparkle shape.
+* Studio exteriors, cabins and hex-lit bay: generated for Restore Bay with Gemini, captured as image plates and processed with `tools/fleet.py`. Vehicles are fictional and not manufacturer endorsed. The original vector drawings are retained for reference.
 * Icons, tool art, rubbish props, bin, logo and splash: original vector work
   produced by `tools/art_ui.py` and `tools/art_brand.py`.
 * Environment plates (lawn at golden hour, workshop bay) and the grime / rust
