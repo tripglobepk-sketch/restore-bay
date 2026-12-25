@@ -40,7 +40,7 @@ cd build/web && python3 -m http.server 3000
 
 ## Jobs
 
-Six restoration jobs of rising difficulty. Each job has eight stages:
+Eight restoration jobs, including River Crossing and Concours Night. Before opening the project, install Pillow 11.3.0 and run `python3 tools/fleet.py` (see docs/BUILD.md). Each job has eight stages:
 
 1. Clear the rubbish
 2. Vacuum the interior
@@ -52,7 +52,7 @@ Six restoration jobs of rising difficulty. Each job has eight stages:
 8. Ceramic polish
 
 A score, 1–3 stars and payment follow. Coins buy tool upgrades; each tool has
-four levels (radius and cleaning power). Vehicle 2–6 unlock in order.
+four levels (radius and cleaning power). Vehicles 2–8 unlock in order.
 
 ## Systems
 
@@ -100,7 +100,7 @@ godot --headless --path . --export-debug "Android" build/android/restore-bay-deb
 See `CREDITS.md`. Fonts: Poppins (SIL Open Font License). Engine: Godot 4.8
 (MIT). All other art, audio, code and design created for this project.
 
-## Screenshots (real gameplay, web build)
+## Legacy screenshots (1.0 web build)
 
 ![Menu](docs/shots/01_menu.png)
 ![Rubbish](docs/shots/03_trash.png)

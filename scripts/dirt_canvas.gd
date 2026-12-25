@@ -32,8 +32,15 @@ var strokes := 0
 
 var _last_uv := Vector2(-1, -1)
 var _pointer_down := false
+
+func cancel_input() -> void:
+	_pointer_down = false
+	end_stroke()
+	mouse_filter = MOUSE_FILTER_IGNORE
+
 var _idle := 0.0
-var _dirty := false
+var _dirty := {}
+var touch_position := Vector2.ZERO
 var _target_layer := "mud"
 var _total_work := 1
 
@@ -234,14 +241,13 @@ func _process(delta: float) -> void:
 		# a still finger sends no events, so close the stroke after a pause
 		if _idle > 1.2:
 			end_stroke()
-	if _dirty:
-		for layer in masks.keys():
-			mask_textures[layer].update(masks[layer])
-		_dirty = false
+	for layer in _dirty:
+		mask_textures[layer].update(masks[layer])
+	_dirty.clear()
 
 
 func begin_stroke(local_pos: Vector2) -> void:
-	if size.x <= 0.0:
+	if size.x <= 0.0 or tool_id in ["", "hand", "wrench"]:
 		return
 	active = true
 	_idle = 0.0
@@ -254,6 +260,8 @@ func begin_stroke(local_pos: Vector2) -> void:
 
 func move_stroke(local_pos: Vector2) -> void:
 	if not active:
+		if _pointer_down:
+			begin_stroke(local_pos)
 		return
 	_idle = 0.0
 	var uv := _to_uv(local_pos)
@@ -303,7 +311,8 @@ func _apply_point(uv: Vector2, dt: float) -> void:
 	if tool_id == "washer":
 		# the jet dissolves the foam layer at the same time
 		wash_foam(uv, radius * 1.15, power * dt)
-	_dirty = true
+	_dirty[_target_layer] = true
+	touch_position = uv * size
 	_update_progress()
 
 
@@ -319,10 +328,10 @@ func _stamp_mask(layer: String, uv: Vector2, radius: float, mode: String, streng
 		for x in range(maxi(0, cx - r), mini(MASK_W, cx + r + 1)):
 			var dx := float(x - cx)
 			var dy := float(y - cy)
-			var d := sqrt(dx * dx + dy * dy) / float(r)
+			var d := (dx * dx + dy * dy) / float(r * r)
 			if d > 1.0:
 				continue
-			var falloff := (1.0 - d * d) * clampf(strength * 2.4, 0.0, 1.0)
+			var falloff := (1.0 - d) * clampf(strength * 2.4, 0.0, 1.0)
 			var cur := img.get_pixel(x, y).r
 			var nv := move_toward(cur, target, falloff)
 			if nv != cur:
@@ -425,7 +434,7 @@ func wash_foam(uv: Vector2, radius: float, strength: float) -> void:
 			var cur := img.get_pixel(x, y).r
 			var nv := maxf(0.0, cur - strength * (1.0 - dd * dd) * 3.0)
 			img.set_pixel(x, y, Color(nv, nv, nv, 1.0))
-	_dirty = true
+	_dirty["foam"] = true
 
 
 func _update_progress() -> void:

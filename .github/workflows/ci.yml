@@ -53,8 +53,20 @@ jobs:
       - name: Run headless smoke test
         run: |
           set -o pipefail
-          "$GODOT_BIN" --headless --path . res://tests/test_runner.tscn 2>&1 | tee test.log
+          timeout 90 "$GODOT_BIN" --headless --path . res://tests/test_runner.tscn 2>&1 | tee test.log
           grep -q "RESULT: PASS" test.log
+          ! grep -q 'SCRIPT ERROR' test.log
+
+      - name: Render studio screenshots
+        run: |
+          mkdir -p build/shots
+          sudo apt-get update -qq && sudo apt-get install -y xvfb xauth
+          xvfb-run -a "$GODOT_BIN" --audio-driver Dummy --resolution 405x900 --path . res://tests/capture.tscn
+          test -s build/shots/wash.png
+      - uses: actions/upload-artifact@v4
+        with:
+          name: studio-screens
+          path: build/shots
 
       - name: Upload test log
         if: always()

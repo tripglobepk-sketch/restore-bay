@@ -35,7 +35,7 @@ void fragment() {
 		vec3 col = base.rgb;
 
 		// --- grime / mud -------------------------------------------------
-		float dm = texture(dirt_map, UV).a;
+		float dm = clamp(texture(dirt_map, UV).a * 1.65, 0.0, 1.0);
 		float mud = clamp(dm * (1.0 - texture(mask_mud, UV).r), 0.0, 1.0) * grime_amount;
 		vec3 gtex = texture(grime_tex, UV * vec2(1.7, 1.45)).rgb;
 		gtex = mix(gtex, texture(grime_tex, UV * vec2(0.62, 0.55) + vec2(0.3, 0.6)).rgb, 0.45);
@@ -59,7 +59,9 @@ void fragment() {
 		col += vec3(1.0, 0.98, 0.92) * pow(sweep, 6.0) * pol * 0.14;
 
 		// --- water gloss ---------------------------------------------------
-		col = mix(col, col * 0.86 + vec3(0.02, 0.05, 0.06), wetness * 0.6);
+		float wet = wetness * texture(mask_mud, UV).r * (1.0 - pol);
+		float beads = texture(bubble_tex, UV * vec2(3.6,2.4) - vec2(0., TIME * .026)).r;
+		col = mix(col, col * .83 + vec3(.04,.08,.11) + smoothstep(.48,.8,beads)*.32, wet);
 
 		// --- foam on top ----------------------------------------------------
 		float fm = texture(mask_foam, UV).r;
@@ -69,7 +71,8 @@ void fragment() {
 			float fb = texture(bubble_tex, fuv * 0.61 + vec2(0.21, 0.37)).r;
 			float bubbles = clamp(max(fa, fb * 0.9), 0.0, 1.0);
 			float body = smoothstep(0.18, 0.62, bubbles);
-			vec3 foam_col = mix(vec3(0.36, 0.52, 0.63), vec3(1.0), body);
+			float suds = texture(foam_tex, fuv - vec2(0.0,TIME*0.018)).a;
+			vec3 foam_col = mix(vec3(0.63,0.74,0.8), vec3(1.0), max(body,suds));
 			float edge = smoothstep(0.0, 0.35, fm) * (1.0 - smoothstep(0.72, 1.0, fm) * 0.15);
 			col = mix(col, foam_col, clamp(fm, 0.0, 1.0) * 0.88 * edge);
 		}

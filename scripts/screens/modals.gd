@@ -59,13 +59,7 @@ static func show_shop(app: Node, parent: Control, on_close: Callable = Callable(
 	coins_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	v.add_child(coins_label)
 
-	var rebuild: Callable = Callable()
-	rebuild = func():
-		for c in list.get_children():
-			c.queue_free()
-		coins_label.text = "You have %d coins" % SaveManager.coins()
-		for item in GameData.SHOP_ITEMS:
-			list.add_child(_shop_row(String(item["id"]), item, rebuild))
+	var rebuild := _refresh_shop.bind(list, coins_label)
 	rebuild.call()
 
 	var done := UITheme.primary_button("Back", "")
@@ -98,7 +92,9 @@ static func _shop_row(tool_id: String, item: Dictionary, rebuild: Callable) -> C
 	v.add_theme_constant_override("separation", 2)
 	h.add_child(v)
 	v.add_child(UITheme.label(String(item["name"]), 22, UITheme.INK, true))
-	v.add_child(UITheme.label(String(item["desc"]), 15, UITheme.MUTED))
+	var description := UITheme.label(String(item["desc"]), 15, UITheme.MUTED)
+	description.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	v.add_child(description)
 	var pips := HBoxContainer.new()
 	for i in max_lvl:
 		var pip := PanelContainer.new()
@@ -296,7 +292,7 @@ static func show_settings(app: Node, parent: Control) -> void:
 	v.add_child(UITheme.separator(1, Color(1, 1, 1, 0.12)))
 	var about := UITheme.label(
 		"Restore Bay %s\nOriginal code, artwork and audio made for this game.\n" % GameData.VERSION +
-		"Music and sounds are synthesised. Art is drawn as vector graphics.", 15, UITheme.MUTED)
+		"Music and sounds are synthesised. Vehicle imagery created with Gemini.", 15, UITheme.MUTED)
 	about.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	v.add_child(about)
 
@@ -315,3 +311,23 @@ static func show_settings(app: Node, parent: Control) -> void:
 		AudioFX.play("ui_back")
 		o.queue_free())
 	v.add_child(done)
+
+
+
+static func _refresh_shop(list: VBoxContainer, coins_label: Label) -> void:
+	for child in list.get_children():
+		child.queue_free()
+	coins_label.text = "You have %d coins" % SaveManager.coins()
+	var refresh := _refresh_shop.bind(list, coins_label)
+	var tier := int(SaveManager.data["bay_level"])
+	var upgrade := UITheme.button("Bay %d  ·  +%d%% fees  /  %d coins" % [tier + 2, (tier + 1) * 10, 500 * (tier + 1)], "", 19)
+	if tier >= 3:
+		upgrade.text = "Master bay  ·  +30% fees"
+	upgrade.disabled = tier >= 3 or SaveManager.coins() < 500 * (tier + 1)
+	upgrade.pressed.connect(func():
+		if SaveManager.upgrade_bay():
+			AudioFX.play("unlock")
+			refresh.call())
+	list.add_child(upgrade)
+	for item in GameData.SHOP_ITEMS:
+		list.add_child(_shop_row(String(item["id"]), item, refresh))

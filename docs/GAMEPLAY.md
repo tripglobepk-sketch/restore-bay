@@ -1,5 +1,9 @@
 # Gameplay guide
 
+## Studio edition 1.1
+
+After Heritage, unlock Summit 4X (heavy trail mud) and Solar V12 (short concours deadline). Restored cars have an Inspect restoration option in the garage. Hold the arrival button at payout to compare paint conditions. The daily score target rotates at UTC midnight and pays 250 coins once per day, separately from login rewards. The Tools panel sells three bay upgrades for 500, 1000 and 1500 coins, each adding 10% of the base fee.
+
 ## The loop
 
 A customer drops off a wreck. You work through eight stages, then get scored,

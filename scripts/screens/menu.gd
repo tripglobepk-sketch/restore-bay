@@ -9,7 +9,7 @@ func build(main_app: Node) -> void:
 	set_anchors_and_offsets_preset(PRESET_FULL_RECT)
 
 	var bg := TextureRect.new()
-	bg.texture = load("res://assets/ai/bg_outdoor.png")
+	bg.texture = load("res://assets/studio/bay.jpg")
 	bg.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	bg.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
 	bg.set_anchors_and_offsets_preset(PRESET_FULL_RECT)
@@ -73,7 +73,9 @@ func build(main_app: Node) -> void:
 	var vehicle: Dictionary = GameData.VEHICLES[level["vehicle"]]
 	var rec: Dictionary = SaveManager.level_record(level["id"])
 
-	var hero := UITheme.card(Color(0.06, 0.15, 0.19, 0.9), 34)
+	var hero := PanelContainer.new()
+	hero.add_theme_stylebox_override("panel", StyleBoxEmpty.new())
+	hero.size_flags_vertical = SIZE_EXPAND_FILL
 	var hv := VBoxContainer.new()
 	hv.add_theme_constant_override("separation", 6)
 	hero.add_child(hv)
@@ -91,13 +93,17 @@ func build(main_app: Node) -> void:
 	art.texture = load(vehicle["exterior"])
 	art.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	art.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	art.custom_minimum_size = Vector2(0, 260)
+	art.custom_minimum_size = Vector2(0, 320)
+	art.size_flags_vertical = SIZE_EXPAND_FILL
 	hv.add_child(art)
 
 	hv.add_child(UITheme.label(vehicle["name"], 34, UITheme.INK, true))
 	var sub := UITheme.label(vehicle["model"] + "  ·  " + level["name"], 18, UITheme.MUTED)
 	hv.add_child(sub)
-	hv.add_child(_star_row(int(rec.get("stars", 0))))
+	var contract := "Daily contract complete" if not SaveManager.contract_available() else "Daily  /  Score %d+ for 250 extra coins" % SaveManager.contract_goal()
+	var strip := UITheme.card(Color("#101924ee"), 12)
+	strip.add_child(UITheme.label(contract, 19, UITheme.TEAL, true))
+	hv.add_child(strip)
 
 	var start := UITheme.primary_button("Start shift", "res://assets/ui/glyph_play.svg")
 	start.pressed.connect(func():
@@ -144,9 +150,7 @@ func build(main_app: Node) -> void:
 		(daily as PanelContainer).get_child(0).add_child(claim_tag)
 	quick.add_child(daily)
 
-	var filler := Control.new()
-	filler.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	col.add_child(filler)
+
 
 	# --- footer -----------------------------------------------------------
 	var foot := UITheme.card(Color(0.05, 0.12, 0.15, 0.8), 24)

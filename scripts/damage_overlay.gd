@@ -3,6 +3,7 @@ extends Control
 ## Paints the visible damage (cracks, broken lamp, dents, rusted arches) on the
 ## exterior view. Purely procedural lines and shapes, no extra artwork needed.
 
+var model := "hatch"
 var parts: Array[String] = []
 
 
@@ -25,8 +26,7 @@ func clear_parts() -> void:
 
 func _draw() -> void:
 	for p in parts:
-		var info: Dictionary = GameData.REPAIR_PARTS.get(p, GameData.REPAIR_PARTS["headlight"])
-		var c: Vector2 = info["pos"] * size
+		var c := GameData.part_position(model, p) * size
 		match p:
 			"windshield":
 				_draw_cracks(c, size.x * 0.16)

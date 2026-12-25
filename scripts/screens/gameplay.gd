@@ -81,7 +81,7 @@ func _build_ui() -> void:
 	mouse_filter = MOUSE_FILTER_PASS
 
 	var bg := TextureRect.new()
-	var bg_path: String = GameData.BACKGROUNDS.get(level["scene"], GameData.BACKGROUNDS["grass"])
+	var bg_path := "res://assets/studio/bay.jpg"
 	bg.texture = load(bg_path)
 	bg.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	bg.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
@@ -200,7 +200,7 @@ func _build_ui() -> void:
 
 func _build_canvases() -> void:
 	var ratio := AspectRatioContainer.new()
-	ratio.ratio = 1000.0 / 1100.0
+	ratio.ratio = 1.5
 	ratio.stretch_mode = AspectRatioContainer.STRETCH_FIT
 	ratio.set_anchors_and_offsets_preset(PRESET_FULL_RECT)
 	ratio.mouse_filter = MOUSE_FILTER_IGNORE
@@ -215,9 +215,17 @@ func _build_canvases() -> void:
 	exterior = DirtCanvas.new()
 	exterior.mouse_filter = MOUSE_FILTER_STOP
 	exterior.set_anchors_and_offsets_preset(PRESET_FULL_RECT)
-	var vid: String = level["vehicle"]
+	var shadow := TextureRect.new()
+	shadow.texture = load("res://assets/tex/shadow.png")
+	shadow.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	shadow.mouse_filter = MOUSE_FILTER_IGNORE
+	inner.add_child(shadow)
+	shadow.anchor_right = 1.0
+	shadow.anchor_top = 0.52
+	shadow.anchor_bottom = 1.04
+	exterior.visibility_changed.connect(func(): shadow.visible = exterior.visible)
 	exterior.setup(vehicle["exterior"], "res://assets/tex/dirt_ext.png",
-		"res://assets/tex/rust_ext.png", "res://assets/tex/body_%s_ext.png" % vid,
+		"res://assets/tex/rust_ext.png", vehicle["exterior"],
 		float(level["grime"]), float(level["rust"]))
 	inner.add_child(exterior)
 
@@ -340,7 +348,15 @@ func _start_stage(index: int) -> void:
 
 	var canvas: DirtCanvas = interior if is_interior else exterior
 	canvas.set_tool(st["tool"])
-	canvas.progress_changed.connect(_on_canvas_progress)
+	canvas_fit.ratio = 1.0 if is_interior else 1.5
+	canvas_dim.visible = false
+	overlay.mouse_filter = MOUSE_FILTER_IGNORE
+	damage_overlay.model = level["vehicle"]
+	if not canvas.progress_changed.is_connected(_on_canvas_progress):
+		canvas.progress_changed.connect(_on_canvas_progress)
+	if st["id"] in ["trash", "repair"]:
+		canvas.mouse_filter = MOUSE_FILTER_IGNORE
+	exterior.set_wetness(0.85 if index >= 4 else 0.0)
 	canvas.progress_value = 0.0
 	canvas.reset_progress_cache()
 	_build_tool_row(st["tool"])
@@ -362,10 +378,9 @@ func _start_stage(index: int) -> void:
 		_:
 			_set_progress(canvas.coverage(String(st["tool"])))
 
-	if String(st["id"]) == "trash":
-		stage_active = true
-	else:
-		stage_active = true
+	if pending_repairs.is_empty() and st["id"] == "repair":
+		return
+	stage_active = true
 
 	FX.pop(tool_row)
 	if index == 0:
@@ -398,13 +413,8 @@ func _build_tool_row(tool_id: String) -> void:
 		var canvas := interior if STAGES[stage_index]["view"] == "interior" else exterior
 		canvas.set_tool(tool_id))
 	tool_row.add_child(b)
-	# quick access to the other cleaning tool adds depth on the exterior
-	if tool_id == "washer":
-		var extra := _tool_button("rust", false)
-		extra.pressed.connect(func():
-			AudioFX.play("ui_click")
-			exterior.set_tool("rust"))
-		tool_row.add_child(extra)
+	# Keep progress tied to the required stage, never a different layer.
+	tool_row.add_child(UITheme.label(GameData.tool(tool_id)["name"], 23, UITheme.INK, true))
 
 
 func _tool_button(tool_id: String, active: bool) -> Button:
@@ -601,6 +611,7 @@ func _setup_repairs() -> void:
 	repaired.clear()
 	pending_repairs.assign(level["repairs"])
 	if pending_repairs.is_empty():
+		stage_active = true
 		_complete_stage()
 		return
 	damage_overlay.set_parts(pending_repairs)
@@ -626,7 +637,7 @@ func _place_hotspots() -> void:
 		b.add_theme_stylebox_override("hover", UITheme.style(Color(1, 1, 1, 0.3), 43,
 			UITheme.GOLD, 4))
 		b.add_theme_stylebox_override("pressed", UITheme.style(UITheme.GOLD, 43, UITheme.INK, 4))
-		var p: Vector2 = info["pos"]
+		var p := GameData.part_position(level["vehicle"], part)
 		b.position = Vector2(p.x * r.x, p.y * r.y) - b.size * 0.5
 		b.set_meta("part", part)
 		b.pressed.connect(_repair_part.bind(part, b))
@@ -688,6 +699,8 @@ func _complete_stage() -> void:
 	if not stage_active:
 		return
 	stage_active = false
+	exterior.cancel_input()
+	interior.cancel_input()
 	AudioFX.stop_loop()
 	AudioFX.play("success")
 	Haptics.success()
@@ -725,7 +738,13 @@ func _finish_level() -> void:
 	var pay := int(level["pay"])
 	var bonus := int(round(float(pay) * (0.12 * float(stars - 1))))
 	var trash_total := int(level["trash"])
-	var earned := pay + bonus
+	var earned := pay + bonus + roundi(pay * 0.1 * int(SaveManager.data["bay_level"]))
+	var contract := SaveManager.contract_available() and score >= SaveManager.contract_goal()
+	if contract:
+		SaveManager.data["contract_day"] = SaveManager.contract_day()
+		earned += 250
+	if level["vehicle"] == "exotic" and stars == 3:
+		SaveManager.unlock_achievement("concours")
 	var info := SaveManager.record_result(level_index, stars, score, elapsed,
 		trash_total, earned, strokes, int(wasted))
 	AudioFX.play("star", 1.0)
@@ -733,6 +752,7 @@ func _finish_level() -> void:
 		"level_index": level_index,
 		"stars": stars,
 		"score": score,
+		"contract": contract,
 		"coins": earned,
 		"time": elapsed,
 		"accuracy": accuracy,

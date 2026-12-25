@@ -4,7 +4,7 @@ extends Node
 
 const TITLE := "RESTORE BAY"
 const SUBTITLE := "DETAIL MASTER"
-const VERSION := "1.0.0"
+const VERSION := "1.1.0"
 
 ## Cleaning tools. `layer` is the dirt layer the tool works on, `mode` says if it
 ## removes dirt, adds foam/polish or is a tap action.
@@ -109,8 +109,22 @@ const UPGRADES := [
 	{"radius": 1.5, "power": 1.75, "cost": 900},
 ]
 
-## Vehicles. `art` points at the generated vector art for this model.
-const VEHICLES := {
+# Glass centre, lamp, door and wheel arch in the baked 3:2 frame.
+const ANCHORS := {
+	"hatch": [Vector2(.44,.25), Vector2(.39,.53), Vector2(.72,.52), Vector2(.57,.53)],
+	"van": [Vector2(.35,.30), Vector2(.36,.59), Vector2(.74,.50), Vector2(.51,.60)],
+	"pickup": [Vector2(.39,.22), Vector2(.38,.47), Vector2(.7,.42), Vector2(.51,.51)],
+	"sedan": [Vector2(.48,.27), Vector2(.36,.53), Vector2(.7,.48), Vector2(.54,.47)],
+	"coupe": [Vector2(.48,.26), Vector2(.39,.53), Vector2(.73,.5), Vector2(.56,.45)],
+	"classic": [Vector2(.51,.29), Vector2(.38,.52), Vector2(.72,.51), Vector2(.52,.49)],
+	"suv": [Vector2(.45,.23), Vector2(.35,.43), Vector2(.71,.44), Vector2(.51,.5)],
+	"exotic": [Vector2(.42,.33), Vector2(.37,.54), Vector2(.73,.51), Vector2(.56,.45)],
+}
+
+func part_position(model: String, part: String) -> Vector2:
+	return ANCHORS[model][["windshield", "headlight", "dent", "rusthole"].find(part)]
+
+var VEHICLES := {
 	"hatch": {
 		"name": "Muddy Hatch",
 		"model": "Micro hatch",
@@ -159,9 +173,16 @@ const VEHICLES := {
 		"color": Color("#eee4cc"),
 		"blurb": "A family heirloom that deserves a full restoration.",
 	},
+	"suv": {"name": "Summit 4X", "model": "Trail SUV", "color": Color("#486343"), "blurb": "A river crossing left its mark."},
+	"exotic": {"name": "Solar V12", "model": "Supercar", "color": Color("#ef6411"), "blurb": "A last-minute concours entry."},
 }
 
-## Six restoration jobs. Difficulty scales the dirt, rubbish and damage.
+func _ready() -> void:
+	for model in VEHICLES:
+		VEHICLES[model]["exterior"] = "res://assets/studio/%s.png" % model
+		VEHICLES[model]["interior"] = "res://assets/studio/%s_cab.jpg" % model
+
+## Keep original IDs for returning players.
 const LEVELS := [
 	{
 		"id": "l1", "vehicle": "hatch", "name": "Festival Rescue",
@@ -197,8 +218,10 @@ const LEVELS := [
 		"id": "l6", "vehicle": "classic", "name": "Heritage Restoration",
 		"par_time": 270.0, "pay": 620, "trash": 14, "grime": 1.15, "rust": 1.1,
 		"repairs": ["windshield", "headlight", "dent", "rusthole"], "scene": "grass",
-		"intro": "The final job. Bring this classic back to life.",
+		"intro": "Bring this classic back to life.",
 	},
+	{"id":"l7", "vehicle":"suv", "name":"River Crossing", "par_time":285.0, "pay":780, "trash":13, "grime":1.45, "rust":1.22, "repairs":["rusthole","dent","windshield"], "scene":"workshop", "intro":"Clear the trail mud and repair the arch."},
+	{"id":"l8", "vehicle":"exotic", "name":"Concours Night", "par_time":210.0, "pay":1050, "trash":8, "grime":1.2, "rust":1.32, "repairs":["headlight","dent","windshield","rusthole"], "scene":"workshop", "intro":"Restore the show car before judging starts."},
 ]
 
 const REPAIR_PARTS := {
@@ -211,6 +234,8 @@ const REPAIR_PARTS := {
 const TRASH_KINDS := ["bag", "bottle", "can", "box", "tire", "rag", "cup"]
 
 const ACHIEVEMENTS := [
+	{"id":"master_bay", "name":"Master Workshop", "desc":"Fully upgrade your bay.", "icon":"ic_garage"},
+	{"id":"concours", "name":"Best in Show", "desc":"Earn three stars on Concours Night.", "icon":"ic_trophy"},
 	{"id": "first_wash", "name": "First Sparkle", "desc": "Finish your first restoration.", "icon": "ic_star"},
 	{"id": "three_stars", "name": "Perfectionist", "desc": "Earn 3 stars on any job.", "icon": "ic_trophy"},
 	{"id": "trash_50", "name": "Clean Sweep", "desc": "Collect 50 pieces of rubbish.", "icon": "ic_check"},

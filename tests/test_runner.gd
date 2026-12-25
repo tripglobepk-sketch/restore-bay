@@ -29,7 +29,31 @@ func _ready() -> void:
 	_check_economy()
 	_check_save_roundtrip()
 	await _check_levels()
+	await _touch_test()
 	_report()
+
+func _touch_test() -> void:
+	var game: Control = load("res://scripts/screens/gameplay.gd").new()
+	game.build(self, 0)
+	add_child(game)
+	game.debug_jump(3)
+	await get_tree().process_frame
+	await get_tree().process_frame
+	var c: DirtCanvas = game.exterior
+	var press := InputEventScreenTouch.new()
+	press.position = c.get_global_rect().get_center()
+	press.pressed = true
+	get_viewport().push_input(press, true)
+	var drag := InputEventScreenDrag.new()
+	drag.position = press.position + Vector2(45, 0)
+	get_viewport().push_input(drag, true)
+	press.pressed = false
+	get_viewport().push_input(press, true)
+	_ok(c.coverage("foam") > 0 and not c.active, "foam touch")
+	game._start_stage(6)
+	await get_tree().create_timer(1.2).timeout
+	_ok(game.stage_index == 7, "empty repairs must advance")
+	game.queue_free()
 
 
 func _ok(cond: bool, msg: String) -> void:
@@ -57,7 +81,8 @@ func _check_assets() -> void:
 	for v in GameData.VEHICLES.keys():
 		paths.append(String(GameData.VEHICLES[v]["exterior"]))
 		paths.append(String(GameData.VEHICLES[v]["interior"]))
-		paths.append("res://assets/tex/body_%s_ext.png" % v)
+		var image: Image = load(GameData.VEHICLES[v]["exterior"]).get_image()
+		_ok(image.get_pixel(0, 0).a == 0 and image.get_pixel(384, 256).a > 0.9, "silhouette " + v)
 	for k in GameData.TRASH_KINDS:
 		paths.append("res://assets/ui/objects/trash_%s.svg" % k)
 	for p in paths:
@@ -91,6 +116,8 @@ func _check_economy() -> void:
 	_ok(SaveManager.tool_level("vacuum") == 2, "tool level did not increase")
 	_ok(SaveManager.tool_stats("vacuum")["radius"] > GameData.tool("vacuum")["radius"],
 		"upgrade did not change the tool radius")
+	_ok(SaveManager.upgrade_bay(), "bay upgrade")
+	_ok(SaveManager.coins() == before - 760, "upgrade prices")
 	var daily := SaveManager.claim_daily()
 	_ok(daily > 0, "daily bonus was not paid")
 	_ok(SaveManager.claim_daily() == 0, "daily bonus paid twice")
@@ -104,6 +131,7 @@ func _check_save_roundtrip() -> void:
 	var coins_before := SaveManager.coins()
 	var levels_before := SaveManager.tool_level("vacuum")
 	SaveManager.load_profile()
+	_ok(int(SaveManager.data["bay_level"]) == 1, "bay did not survive reload")
 	_ok(SaveManager.coins() == coins_before, "coins did not survive a reload")
 	_ok(SaveManager.tool_level("vacuum") == levels_before, "tool level did not survive a reload")
 
@@ -118,6 +146,9 @@ func _check_levels() -> void:
 		await get_tree().process_frame
 		_ok(game.exterior != null and game.interior != null, "job %d has no canvases" % (i + 1))
 		_ok(game.exterior.coverage("mud") == 0.0, "job %d starts dirty progress" % (i + 1))
+		_ok(SaveManager.is_level_unlocked(i), "unlocked %d" % i)
+		if i + 1 < GameData.LEVELS.size():
+			_ok(not SaveManager.is_level_unlocked(i + 1), "premature unlock")
 		game.debug_finish_all()
 		await get_tree().process_frame
 		await get_tree().process_frame

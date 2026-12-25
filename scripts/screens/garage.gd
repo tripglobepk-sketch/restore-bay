@@ -9,7 +9,7 @@ func build(main_app: Node) -> void:
 	set_anchors_and_offsets_preset(PRESET_FULL_RECT)
 
 	var bg := TextureRect.new()
-	bg.texture = load("res://assets/ai/bg_workshop.png")
+	bg.texture = load("res://assets/studio/bay.jpg")
 	bg.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	bg.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
 	bg.set_anchors_and_offsets_preset(PRESET_FULL_RECT)
@@ -106,6 +106,10 @@ func _vehicle_card(index: int) -> Control:
 			AudioFX.play("ui_click")
 			app.start_level(index))
 		v.add_child(go)
+		if stars > 0:
+			var inspect := UITheme.button("Inspect restoration", "", 18)
+			inspect.pressed.connect(func(): _inspect(vehicle))
+			v.add_child(inspect)
 	else:
 		var locked := HBoxContainer.new()
 		var lock := TextureRect.new()
@@ -117,3 +121,27 @@ func _vehicle_card(index: int) -> Control:
 		locked.add_child(UITheme.label("Finish job %d first" % index, 16, UITheme.MUTED))
 		v.add_child(locked)
 	return card
+
+
+
+func _inspect(vehicle: Dictionary) -> void:
+	var overlay := Modals._overlay(self)
+	var frame := Modals._frame(overlay, vehicle["name"], overlay.queue_free)
+	var image := TextureRect.new()
+	image.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	image.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	image.custom_minimum_size.y = 510
+	frame.add_child(image)
+	var car: Texture2D = load(vehicle["exterior"])
+	image.texture = car
+	var closeup := AtlasTexture.new()
+	closeup.atlas = car
+	closeup.region = Rect2(50, 136, 410, 306)
+	for view in ["Body", "Front detail", "Interior"]:
+		var button := UITheme.button(view, "", 20)
+		button.pressed.connect(func():
+			match view:
+				"Body": image.texture = car
+				"Front detail": image.texture = closeup
+				_: image.texture = load(vehicle["interior"]))
+		frame.add_child(button)

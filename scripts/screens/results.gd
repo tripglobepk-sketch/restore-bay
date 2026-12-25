@@ -11,7 +11,7 @@ func build(main_app: Node, data: Dictionary) -> void:
 	set_anchors_and_offsets_preset(PRESET_FULL_RECT)
 
 	var bg := TextureRect.new()
-	bg.texture = load("res://assets/ai/bg_workshop.png")
+	bg.texture = load("res://assets/studio/bay.jpg")
 	bg.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	bg.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
 	bg.set_anchors_and_offsets_preset(PRESET_FULL_RECT)
@@ -43,6 +43,21 @@ func build(main_app: Node, data: Dictionary) -> void:
 	name_l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	name_l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	v.add_child(name_l)
+	var preview := TextureRect.new()
+	preview.texture = load(GameData.vehicle_for_level(int(payload["level_index"]))["exterior"])
+	preview.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	preview.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	preview.custom_minimum_size.y = 260
+	v.add_child(preview)
+	var compare := UITheme.button("Hold for arrival condition", "", 19)
+	var dirty := DirtCanvas.new()
+	var job := GameData.level(int(payload["level_index"]))
+	dirty.setup(preview.texture.resource_path, "res://assets/tex/dirt_ext.png", "res://assets/tex/rust_ext.png", "", job["grime"], job["rust"])
+	compare.button_down.connect(func(): preview.material = dirty.dirt_material)
+	compare.button_up.connect(func(): preview.material = null)
+	v.add_child(compare)
+	dirty.visible = false
+	v.add_child(dirty)
 
 	if bool(payload.get("first_clear", false)):
 		var badge := UITheme.label("First restoration complete", 18, UITheme.TEAL)
@@ -72,6 +87,8 @@ func build(main_app: Node, data: Dictionary) -> void:
 	var accuracy := float(payload.get("accuracy", 1.0))
 	v.add_child(_row("Score", "%d" % score, UITheme.GOLD))
 	v.add_child(_row("Paid", "%d coins" % coins, UITheme.INK))
+	if payload.get("contract", false):
+		v.add_child(_row("Daily contract included", "+250", UITheme.TEAL))
 	v.add_child(_row("Time", "%d:%02d" % [int(time) / 60, int(time) % 60], UITheme.INK))
 	v.add_child(_row("Technique", "%d%%" % int(round(accuracy * 100.0)),
 		UITheme.TEAL if accuracy > 0.75 else UITheme.INK))

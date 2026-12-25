@@ -35,6 +35,8 @@ func _defaults() -> Dictionary:
 		},
 		"settings": {"music": 0.7, "sfx": 0.9, "haptics": true},
 		"daily": {"last_ts": 0, "streak": 0},
+		"contract_day": -1,
+		"bay_level": 0,
 		"selected_level": 0,
 	}
 
@@ -282,3 +284,30 @@ func reset_progress() -> void:
 	save_profile()
 	coins_changed.emit(coins())
 	progress_changed.emit()
+
+
+
+func upgrade_bay() -> bool:
+	var tier := int(data["bay_level"])
+	var price := 500 * (tier + 1)
+	if tier >= 3 or coins() < price:
+		return false
+	data["bay_level"] = tier + 1
+	data["coins"] = coins() - price
+	save_profile()
+	coins_changed.emit(coins())
+	if tier == 2:
+		unlock_achievement("master_bay")
+	return true
+
+
+func contract_day() -> int:
+	return floori(Time.get_unix_time_from_system() / 86400.0)
+
+
+func contract_goal() -> int:
+	return 740 + (contract_day() % 4) * 30
+
+
+func contract_available() -> bool:
+	return int(data["contract_day"]) < contract_day()

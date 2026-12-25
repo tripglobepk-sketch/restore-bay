@@ -4,7 +4,7 @@ extends Node
 
 const BG := Color("#08131a")
 const BG2 := Color("#0f2530")
-const PANEL := Color("#12303a")
+const PANEL := Color("#18212d")
 const PANEL_LIGHT := Color("#1b4150")
 const INK := Color("#f2fbff")
 const MUTED := Color("#9ec4d2")
@@ -13,7 +13,7 @@ const TEAL_DARK := Color("#1a8a80")
 const GOLD := Color("#ffc44d")
 const GOLD_DARK := Color("#d68a1c")
 const DANGER := Color("#ef5b4c")
-const GLASS := Color(0.06, 0.16, 0.2, 0.82)
+const GLASS := Color(0.045, 0.065, 0.095, 0.95)
 
 var theme: Theme
 var font_regular: FontFile
@@ -78,7 +78,7 @@ func style(color: Color, radius: int = 24, border: Color = Color(0, 0, 0, 0),
 		border_width: int = 0, shadow: bool = true) -> StyleBoxFlat:
 	var sb := StyleBoxFlat.new()
 	sb.bg_color = color
-	sb.set_corner_radius_all(radius)
+	sb.set_corner_radius_all(mini(radius, 15))
 	if border_width > 0:
 		sb.set_border_width_all(border_width)
 		sb.border_color = border
