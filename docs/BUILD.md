@@ -16,7 +16,10 @@ contain `platform-tools`, `build-tools/36.1.0`, `platforms/android-36` and
 
 ## Vehicle import (required before opening the project)
 
-Run `python3 -m pip install Pillow==11.3.0` then `python3 tools/fleet.py` from the root. The source plates under docs/plates are cropped and keyed into assets/studio. Run again after changing any plate. Actions performs this step automatically. Use an isolated Godot user directory for tests; the test runner resets progress.
+Run `python3 -m pip install Pillow==11.3.0`, then `python3 tools/fleet.py` and
+`python3 tools/brand.py` from the root. Fleet crops and keys the Gemini plates
+into assets/studio; brand composes the icon, Emblem, covers and store thumbnails
+into assets/brand and docs/promo. Actions performs both steps automatically.
 
 ## Godot editor settings
 

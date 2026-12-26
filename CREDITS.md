@@ -14,7 +14,7 @@ created for this project. Project licence: MIT (see `LICENSE`).
 
 ## Art
 
-* Studio exteriors, cabins and hex-lit bay: generated for Restore Bay with Gemini, captured as image plates and processed with `tools/fleet.py`. Vehicles are fictional and not manufacturer endorsed. The original vector drawings are retained for reference.
+* Studio exteriors, cabins, hex-lit bay, key-art cover and shield emblem: generated with Gemini (Nano Banana), captured as image plates in `docs/plates/brand_*.jpg` and processed by `tools/fleet.py` and `tools/brand.py`. Vehicles are fictional and not manufacturer endorsed.
 * Icons, tool art, rubbish props, bin, logo and splash: original vector work
   produced by `tools/art_ui.py` and `tools/art_brand.py`.
 * Environment plates (lawn at golden hour, workshop bay) and the grime / rust

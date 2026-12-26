@@ -67,7 +67,12 @@
       if (missing.length) { fail('This browser is missing: ' + missing.join(', ')); return; }
       const boot = async function () {
         try {
-          if (window.RestoreBayHost && window.RestoreBayHost.init) await window.RestoreBayHost.init();
+          if (window.RestoreBayHost && window.RestoreBayHost.init) {
+            await Promise.race([
+              window.RestoreBayHost.init(),
+              new Promise(function (resolve) { setTimeout(resolve, 6000); })
+            ]);
+          }
         } catch (e) { console.warn('[RB] Host init failed', e); }
         status.textContent = 'Polishing the bay…';
         try {

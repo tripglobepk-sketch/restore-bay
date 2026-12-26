@@ -1,13 +1,20 @@
 # Restore Bay — Detail Master
 
-A premium 2D vehicle cleaning and restoration game for Android, built with
+A premium 2D vehicle cleaning and restoration game for Android and web portals, built with
 Godot 4.8 and GDScript. Every vehicle arrives filthy: rubbish in the cabin,
 sticky seats, caked mud, corrosion, cracked glass. You clean it, repair it,
 polish it, and get paid.
 
-Original project. No third-party game assets, brands or code. Art is drawn as
-vector graphics, the grime/rust/background plates were generated for this
-game, and all music and sound effects are synthesised.
+Original project. Studio vehicle exteriors, cabins, workshop and cover art were
+created for this game with Gemini, then cut, masked and composed by `tools/fleet.py`
+and `tools/brand.py`. Audio is synthesised and shipped as compressed OGG on web.
+
+## Play the web playable
+
+The exported playable, portal SDK integration, brand kit and upload archive are
+described in [docs/PLAYABLE.md](docs/PLAYABLE.md). It supports portrait and
+landscape layouts, Playgama Bridge, GameMonetize and CrazyGames ads, cloud
+saves and rewarded bonus coins.
 
 ## Install the game
 

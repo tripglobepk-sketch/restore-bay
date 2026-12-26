@@ -18,7 +18,10 @@
     },
     "useBuiltInErrorPopup": false
   },
-  "supportedOrientations": ["portrait", "landscape"],
+  "device": {
+    "useBuiltInOrientationPopup": false,
+    "supportedOrientations": ["portrait", "landscape"]
+  },
   "game": {
     "adaptToSafeArea": true
   },

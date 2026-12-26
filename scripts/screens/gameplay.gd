@@ -318,6 +318,8 @@ func on_orientation_changed(new_compact: bool) -> void:
 		_build_pause_card()
 	if bin != null and is_instance_valid(bin):
 		_place_bin()
+	if percent_label != null and is_instance_valid(percent_label):
+		percent_label.text = "%d%%" % int(round(progress * 100.0))
 
 
 func _build_canvases() -> void:
