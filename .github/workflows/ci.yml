@@ -67,9 +67,9 @@ jobs:
         run: |
           mkdir -p build/shots
           sudo apt-get update -qq && sudo apt-get install -y xvfb xauth
-          timeout 60 xvfb-run -a "$GODOT_BIN" --audio-driver Dummy --resolution 405x900 --path . res://tests/capture.tscn 2>&1 | tee capture-tall.log
+          RB_CAPTURE=tall timeout 60 xvfb-run -a "$GODOT_BIN" --audio-driver Dummy --path . res://tests/capture.tscn 2>&1 | tee capture-tall.log
           ! grep -q 'SCRIPT ERROR' capture-tall.log
-          timeout 60 xvfb-run -a "$GODOT_BIN" --audio-driver Dummy --resolution 800x450 --path . res://tests/capture.tscn 2>&1 | tee capture-wide.log
+          RB_CAPTURE=wide timeout 60 xvfb-run -a "$GODOT_BIN" --audio-driver Dummy --path . res://tests/capture.tscn 2>&1 | tee capture-wide.log
           ! grep -q 'SCRIPT ERROR' capture-wide.log
           test -s build/shots/wash_tall.png
           test -s build/shots/wash_wide.png
@@ -80,6 +80,8 @@ jobs:
           name: studio-screens
           path: |
             build/shots
+            docs/promo
+            assets/brand
             capture-tall.log
             capture-wide.log
 

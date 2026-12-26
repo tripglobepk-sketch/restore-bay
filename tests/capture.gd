@@ -11,6 +11,10 @@ func snap(id: String) -> void:
 
 
 func _ready() -> void:
+	var wide := OS.get_environment("RB_CAPTURE") == "wide"
+	get_window().size = Vector2i(800, 450) if wide else Vector2i(405, 900)
+	await get_tree().process_frame
+	await get_tree().process_frame
 	tag = "wide" if UITheme.is_compact() else "tall"
 	SaveManager.reset_progress()
 	var app: Node = load("res://scenes/main.tscn").instantiate()

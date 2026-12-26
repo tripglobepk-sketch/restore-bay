@@ -666,7 +666,8 @@ func _spawn_trash() -> void:
 		garbage_layer.add_child(item)
 		trash_items.append(item)
 	_place_trash()
-	garbage_layer.resized.connect(_place_trash)
+	if not garbage_layer.resized.is_connected(_place_trash):
+		garbage_layer.resized.connect(_place_trash)
 	bin.modulate = Color(1, 1, 1, 1)
 
 
@@ -796,7 +797,8 @@ func _setup_repairs() -> void:
 		return
 	damage_overlay.set_parts(pending_repairs)
 	_set_progress(0.0)
-	hotspot_layer.resized.connect(_place_hotspots)
+	if not hotspot_layer.resized.is_connected(_place_hotspots):
+		hotspot_layer.resized.connect(_place_hotspots)
 	_place_hotspots()
 
 
