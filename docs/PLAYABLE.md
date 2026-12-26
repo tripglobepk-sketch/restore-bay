@@ -36,7 +36,7 @@ Generated with Gemini 3 Nano Banana key art and emblem, then composed with Poppi
 - `cover_1920x1080.jpg`, `cover_1280x720.jpg`, `cover_social_1200x630.jpg`
 - `cover_800x800.jpg`
 - `cover_800x1200.jpg`, `cover_1080x1920.jpg` (Playgama portrait 9:16 slot)
-- `thumb_512x512.jpg`, `thumb_512x384.jpg`, `thumb_200x120.jpg`
+- `thumb_512x512.jpg`, `thumb_512x384.jpg`, `thumb_512x340.jpg` (GameMonetize store sizes), `thumb_200x120.jpg`
 - App icon and menu emblem: `assets/brand/app_icon.png`, `assets/brand/emblem.png`
 
 ## Build
@@ -57,15 +57,16 @@ CI does this automatically in the `web` job and publishes the bundle to the `pla
 ## Public URLs
 
 - Playable: `https://raw.githack.com/tripglobepk-sketch/restore-bay/playable-hosting/index.html`
+- Playgama qualification build: `https://playgama.ai/play/6v2piszgig7efk` (dashboard: `https://developer.playgama.com/applications/game/cmy4diimj3cl9l90hr8x147sk`)
 - Archive (for portals): `https://raw.githubusercontent.com/tripglobepk-sketch/restore-bay/playable-hosting/restore-bay-playable.zip`
 - Promo kit: `https://raw.githack.com/tripglobepk-sketch/restore-bay/playable-hosting/promo/`
 
 ## Submission tracker
 
-- **Playgama** — account created (Google sign-in, Restore Bay Studio); game draft `cmy4diimj3cl9l90hr8x147sk` created. Upload, QA tool and submission in progress.
-- **GameMonetize** — account created; game created with ID `o41kuwbastcpgz3vc2bx18lfaggtg7db`. Upload, Verify Game and Request activation in progress.
+- **Playgama** — **submitted for qualification on 2026-12-26.** Account created (Google sign-in, Restore Bay Studio). Game `cmy4diimj3cl9l90hr8x147sk`, build `restore-bay-playable.zip` (`cmy4lpf7d2qd1lb0hnet2eelk`, 26.6 MB), playable at `https://playgama.ai/play/6v2piszgig7efk`. Category Simulation, Desktop/iOS/Android, portrait + landscape, English, three Gemini covers, non-exclusive partner distribution accepted. Content check within 1 business day; qualification targets for Simulation are 100 qualifying plays, 6:30 average play time and 0.50 ad shows per play (first count tomorrow).
+- **GameMonetize** — **submitted for activation on 2026-12-26** (dashboard shows "Cancel review"). Account created; game `Restore Bay Detail Master` (id 101957, game id `o41kuwbastcpgz3vc2bx18lfaggtg7db`, live build `https://uncached.gamemonetize.com/o41kuwbastcpgz3vc2bx18lfaggtg7db/`). Store images 512x384, 512x512 and 512x340 uploaded; description, controls, category (Hypercasual, Puzzle), tags and mobile flag saved; GameMonetize JS SDK integrated (`SDK_OPTIONS`, `sdk.showBanner()` at Start shift and results, `sdk.showRewarded()` for the +150 coin offer) and activation requested.
 - **CrazyGames** — developer portal returned a temporary outage on first attempt; retry pending.
-- **YouTube Playables** — eligible via Playgama partner selection; direct early-access interest form optional.
+- **YouTube Playables** — reachable through Playgama partner distribution; direct early-access interest form optional.
 
 ## Known limitations
 

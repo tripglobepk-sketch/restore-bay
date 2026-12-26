@@ -1,5 +1,12 @@
 # QA report
 
+## Playable 1.2 (web)
+
+- Web playable export (Godot 4.8, single-threaded, `build/web`, 26.6 MB zip) boots on the hosted Playgama build (`https://games.playgama.net/cmy4lpf7d2qd1lb0hnet2eelk/index.html`). The menu rendered with emblem, title, car and workflow buttons; tapping **Start shift** entered stage 1 directly with the job brief banner, timer and rubbish stage. Verified in the chat browser on a phone viewport.
+- Playgama QA tool (manual mode) logged `PlaygamaBridge v2.5.3 initialized`, `Get language: en`, `Get storage data`, confirming the Bridge runtime and host adapter start in the portal iframe. Guided certification could not finish on the 1 Mbps mobile test link because the 48 MB initial engine payload took longer than the 120 s Game Ready window; the same build loaded fully in the direct hosted tab.
+- GameMonetize build uploaded and live at `https://uncached.gamemonetize.com/o41kuwbastcpgz3vc2bx18lfaggtg7db/`; page served the game title plus the GameMonetize ad overlay (Skip / 15 s countdown). SDK integration matches the current GameMonetize HTML5 docs.
+- Portal covers and thumbnails regenerated from the Gemini plates: 800x800, 1080x1920, 1920x1080, 512x512, 512x384, 512x340.
+
 ## Studio edition 1.1
 
 Verified on `studio-transformation`, commit `13d11f8`, with Godot 4.8 and Actions run #51883255448. Signed APK artifact: `restore-bay-apk` (v1.1.0, code 2). Four 405 × 900 captures from the running desktop GL build: `studio-screens` artifact. No physical device was available.

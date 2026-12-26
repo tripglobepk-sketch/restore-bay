@@ -213,6 +213,7 @@ def thumb(w, h, name, crop_left=0.42):
 
 thumb(512, 512, 'thumb_512x512.jpg')
 thumb(512, 384, 'thumb_512x384.jpg', 0.5)
+thumb(512, 340, 'thumb_512x340.jpg', 0.5)
 thumb(200, 120, 'thumb_200x120.jpg', 0.52)
 
 # Wide social share card with horizontal logo lockup.
