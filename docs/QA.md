@@ -1,5 +1,21 @@
 # QA report
 
+## Studio edition 1.1
+
+Verified on `studio-transformation`, commit `13d11f8`, with Godot 4.8 and Actions run #51883255448. Signed APK artifact: `restore-bay-apk` (v1.1.0, code 2). Four 405 × 900 captures from the running desktop GL build: `studio-screens` artifact. No physical device was available.
+
+- Reframed the showroom so the vehicle sits against the floor instead of floating mid-air. Added a contact shadow.
+- Replaced tiled bubble water marks with randomly placed animated beads. Pressure wash, dry foam and wet reflections remain separate controls.
+- All eight studio vehicles and clean cabin photographs are loaded through the model table. Transparent silhouettes cover vehicle only, and decoration stations follow body coordinates rather than the old generic vector frame.
+- Repair stage early-exit is fixed: an empty repair list advances to polish; each stage completion releases the active canvas so the next stage can receive input.
+- Added lifecycle pause and recovery for focus loss, with a resumable card. Restores canvas input on resume.
+- Smoke tests emit touch press, drag and release through the viewport and verify that foam progress increases; test that empty repairs advance; bay upgrade purchase and save round trip; sequential unlock of all eight jobs; exactly one daily-contract payout.
+- No raw logs are displayed with signing values. CI contains bake, test, GL capture, APK and web stages.
+
+Limitations: parts positions are hand tuned in `autoload/game_data.gd` and interior artwork is a single fixed view per vehicle. AI art is stylised/rendered rather than a licensed 3D model set. New UI grabs show the Garage and Tools buttons' labels but their borders and icons look clipped at the bottom edge of the header area; treat as a layout defect for the next iteration. The car reference treatment in `tests/capture.tscn` is not a full phone performance test.
+
+## Baseline 1.0 (historical)
+
 Build tested: `1.0.0` (Godot 4.8 stable, GL Compatibility renderer).
 
 ## Automated checks
