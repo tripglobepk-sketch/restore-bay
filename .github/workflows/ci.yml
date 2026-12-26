@@ -137,6 +137,19 @@ jobs:
           (cd build/web && zip -q -r ../restore-bay-playable.zip .)
           test -s build/restore-bay-playable.zip
           cp build/restore-bay-playable.zip build/web/restore-bay-playable.zip
+          # The static preview serves index.html from raw.githack (which blocks
+          # the 32 MB wasm), so point only the preview's engine files at raw GitHub.
+          python3 - <<'PY'
+          from pathlib import Path
+          import re
+          p = Path('build/web/index.html')
+          s = p.read_text()
+          base = 'https://raw.githubusercontent.com/tripglobepk-sketch/restore-bay/playable-hosting/'
+          s = re.sub(r'"executable":"index"', f'"executable":"{base}index","mainPack":"{base}index.pck"', s, count=1)
+          s = s.replace('"index.pck":', f'"{base}index.pck":').replace('"index.wasm":', f'"{base}index.wasm":')
+          p.write_text(s)
+          print('staging preview engine URLs patched')
+          PY
           grep -q "playgama-bridge.js" build/web/index.html
           grep -q "host.js" build/web/index.html
 
