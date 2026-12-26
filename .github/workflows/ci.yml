@@ -124,13 +124,18 @@ jobs:
         run: |
           set -e
           mkdir -p build/web
-          sudo apt-get update -qq && sudo apt-get install -y ffmpeg zip
+          sudo apt-get update -qq && sudo apt-get install -y ffmpeg zip xvfb xauth
           # Playgama requires compressed audio in the web archive.
           for f in assets/audio/*.wav assets/audio/sfx/*.wav; do
             ffmpeg -hide_banner -loglevel error -y -i "$f" -c:a libvorbis -q:a 4 "${f%.wav}.ogg"
             rm "$f"
           done
           "$GODOT_BIN" --headless --path . --import > build-web-import.log 2>&1
+          mkdir -p build/shots
+          RB_CAPTURE=tall timeout 60 xvfb-run -a "$GODOT_BIN" --audio-driver Dummy --path . res://tests/capture.tscn 2>&1 | tee web-capture-tall.log
+          RB_CAPTURE=wide timeout 60 xvfb-run -a "$GODOT_BIN" --audio-driver Dummy --path . res://tests/capture.tscn 2>&1 | tee web-capture-wide.log
+          ! grep -q 'SCRIPT ERROR' web-capture-tall.log
+          ! grep -q 'SCRIPT ERROR' web-capture-wide.log
           "$GODOT_BIN" --headless --path . --export-release "Web" build/web/index.html 2>&1 | tee build-web.log
           test -f build/web/index.pck
           python3 tools/web_prepare.py | tee web-bundle.txt
@@ -161,6 +166,8 @@ jobs:
             build/restore-bay-playable.zip
             web-bundle.txt
             build-web.log
+            web-capture-tall.log
+            web-capture-wide.log
           retention-days: 30
 
       - name: Publish hosted playable branch
