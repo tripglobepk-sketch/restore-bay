@@ -60,8 +60,10 @@ void fragment() {
 
 		// --- water gloss ---------------------------------------------------
 		float wet = wetness * texture(mask_mud, UV).r * (1.0 - pol);
-		float beads = texture(bubble_tex, UV * vec2(3.6,2.4) - vec2(0., TIME * .026)).r;
-		col = mix(col, col * .83 + vec3(.04,.08,.11) + smoothstep(.48,.8,beads)*.32, wet);
+		vec2 cell = UV * vec2(86.0, 57.0) - vec2(0.0, TIME * 0.38);
+		vec2 seed = fract(sin(mat2(vec2(43.7, 89.3), vec2(52.1, 14.8)) * floor(cell)) * 4375.5);
+		float beads = (1.0 - smoothstep(0.035, 0.17, length(fract(cell) - (0.18 + seed * 0.64)))) * seed.x;
+		col = mix(col, col * 0.91 + vec3(0.015,0.036,0.056) + beads*0.38, wet);
 
 		// --- foam on top ----------------------------------------------------
 		float fm = texture(mask_foam, UV).r;

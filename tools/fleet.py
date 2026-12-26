@@ -28,4 +28,13 @@ for column, models in zip('abcd', [('hatch','pickup'), ('van','sedan'), ('coupe'
         print(model, box, car.size)
 
 bay = Image.open(src / 'bay.jpg')
-bay.crop((0,0,bay.width,int(bay.width*16/9)-2)).save(out/'bay.jpg',quality=94)
+height = int(bay.width*16/9)-2
+# Reframe the ceiling and extend the foreground floor without changing car geometry.
+horizon = int(height*.55)
+frame = Image.new('RGB',(bay.width,height))
+for name, fraction in [('bay',.41), ('showroom',.28)]:
+    split = int(height*fraction)
+    frame.paste(bay.crop((0,horizon-split,bay.width,horizon)))
+    floor = bay.crop((0,horizon,bay.width,height))
+    frame.paste(floor.resize((bay.width,height-split)),(0,split))
+    frame.save(out / (name+'.jpg'),quality=94)

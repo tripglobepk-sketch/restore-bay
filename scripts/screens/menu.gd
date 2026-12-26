@@ -9,7 +9,7 @@ func build(main_app: Node) -> void:
 	set_anchors_and_offsets_preset(PRESET_FULL_RECT)
 
 	var bg := TextureRect.new()
-	bg.texture = load("res://assets/studio/bay.jpg")
+	bg.texture = load("res://assets/studio/showroom.jpg")
 	bg.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	bg.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
 	bg.set_anchors_and_offsets_preset(PRESET_FULL_RECT)
@@ -96,6 +96,16 @@ func build(main_app: Node) -> void:
 	art.custom_minimum_size = Vector2(0, 320)
 	art.size_flags_vertical = SIZE_EXPAND_FILL
 	hv.add_child(art)
+	var contact := TextureRect.new()
+	contact.texture = load("res://assets/tex/shadow.png")
+	contact.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	contact.mouse_filter = MOUSE_FILTER_IGNORE
+	contact.show_behind_parent = true
+	art.add_child(contact)
+	art.resized.connect(func():
+		var width := minf(art.size.x, art.size.y * 1.5)
+		contact.size = Vector2(width, width * 0.32)
+		contact.position = (art.size - contact.size) * 0.5 + Vector2(0, width * 0.19))
 
 	hv.add_child(UITheme.label(vehicle["name"], 34, UITheme.INK, true))
 	var sub := UITheme.label(vehicle["model"] + "  ·  " + level["name"], 18, UITheme.MUTED)

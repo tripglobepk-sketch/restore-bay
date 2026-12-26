@@ -154,6 +154,7 @@ func _check_levels() -> void:
 		await get_tree().process_frame
 		var rec := SaveManager.level_record(GameData.LEVELS[i]["id"])
 		_ok(int(rec["stars"]) >= 1, "job %d did not record a result" % (i + 1))
+		_ok(bool(last_result.get("contract", false)) == (i == 0), "daily contract must pay exactly once")
 		_ok(int(last_result.get("stars", 0)) >= 1, "job %d did not show results" % (i + 1))
 		game.queue_free()
 		await get_tree().process_frame

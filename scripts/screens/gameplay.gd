@@ -273,7 +273,7 @@ func _place_bin() -> void:
 		return
 	var rect: Rect2 = canvas_fit.get_global_rect()
 	var bottom := rect.end.y - global_position.y
-	bin.position = Vector2(size.x * 0.5 - 66, bottom - 104)
+	bin.position = Vector2(size.x * 0.5 - 66, bottom - 135)
 
 
 func _show_intro() -> void:
@@ -725,6 +725,8 @@ func _complete_stage() -> void:
 
 func _finish_level() -> void:
 	running = false
+	strokes = exterior.strokes + interior.strokes
+	wasted = (exterior.wasted_time + interior.wasted_time) * 0.02
 	var accuracy := clampf(1.0 - wasted / maxf(1.0, float(strokes)), 0.35, 1.0)
 	if stage_index >= 0:
 		accuracy = clampf(accuracy, 0.4, 1.0)
