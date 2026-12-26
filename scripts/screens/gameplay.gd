@@ -529,6 +529,11 @@ func _start_stage(index: int) -> void:
 	_build_tool_row(current_tool)
 	bin.visible = st["id"] == "trash"
 	damage_overlay.clear_parts()
+	if st["id"] != "trash":
+		drag_item = null
+		trash_items.clear()
+		for c in garbage_layer.get_children():
+			c.queue_free()
 
 	match String(st["id"]):
 		"trash":
@@ -584,7 +589,11 @@ func _build_tool_row(tool_id: String) -> void:
 	# Keep progress tied to the required stage, never a different layer.
 	var name_l := UITheme.label(GameData.tool(tool_id)["name"], 17 if compact else 23, UITheme.INK, true)
 	name_l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	name_l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	name_l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	if compact:
+		name_l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	else:
+		name_l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	tool_row.add_child(name_l)
 	if compact:
 		percent_label = UITheme.label("0%", 32, UITheme.GOLD, true)

@@ -74,9 +74,9 @@ void fragment() {
 			float bubbles = clamp(max(fa, fb * 0.9), 0.0, 1.0);
 			float body = smoothstep(0.18, 0.62, bubbles);
 			float suds = texture(foam_tex, fuv - vec2(0.0,TIME*0.018)).a;
-			vec3 foam_col = mix(vec3(0.63,0.74,0.8), vec3(1.0), max(body,suds));
-			float edge = smoothstep(0.0, 0.35, fm) * (1.0 - smoothstep(0.72, 1.0, fm) * 0.15);
-			col = mix(col, foam_col, clamp(fm, 0.0, 1.0) * 0.88 * edge);
+			vec3 foam_col = mix(vec3(0.62,0.78,0.86), vec3(0.98,0.995,1.0), clamp(max(body,suds) * 1.1, 0.0, 1.0));
+			float edge = smoothstep(0.0, 0.28, fm);
+			col = mix(col, foam_col, clamp(fm, 0.0, 1.0) * 0.8 * edge);
 		}
 
 		// gentle edge shading so the body keeps its volume

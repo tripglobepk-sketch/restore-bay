@@ -32,12 +32,15 @@ func is_compact() -> bool:
 	return _window_ratio() >= 0.78
 
 
-## Logical canvas size produced by the project's expand stretch mode.
+## Logical canvas size produced by the project's expand stretch mode after the
+## compact (720x405) or portrait (720x1280) content scale has been applied.
 func view_size() -> Vector2:
 	var ratio := _window_ratio()
-	if ratio >= 720.0 / 1280.0:
-		return Vector2(720.0, 720.0 / maxf(ratio, 0.05))
-	return Vector2(1280.0 * ratio, 1280.0)
+	var base := Vector2(720.0, 405.0) if ratio >= 0.78 else Vector2(720.0, 1280.0)
+	var base_ratio := base.x / base.y
+	if ratio >= base_ratio:
+		return Vector2(base.y * ratio, base.y)
+	return Vector2(base.x, base.x / maxf(ratio, 0.05))
 
 
 func _window_ratio() -> float:

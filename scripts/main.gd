@@ -13,6 +13,7 @@ var _booted := false
 
 func _ready() -> void:
 	get_tree().paused = false
+	_apply_content_scale()
 	get_tree().root.theme = UITheme.theme
 	SaveManager.achievement_unlocked.connect(_on_achievement)
 	toast_layer = Control.new()
@@ -35,6 +36,20 @@ func _ready() -> void:
 	_send_web_ready()
 
 
+## Keep UI readable in every orientation: portrait uses a 720x1280 logical
+## canvas, while landscape/square use a 720x405 canvas that expands with the
+## window (Godot's default expand mode would keep 1280 height and shrink text).
+func _apply_content_scale() -> void:
+	var win := DisplayServer.window_get_size()
+	if win.x <= 0 or win.y <= 0:
+		return
+	var ratio := float(win.x) / float(win.y)
+	var target := Vector2i(720, 405) if ratio >= 0.78 else Vector2i(720, 1280)
+	var w := get_window()
+	if w.content_scale_size != target:
+		w.content_scale_size = target
+
+
 func _send_web_ready() -> void:
 	if _web_ready_sent:
 		return
@@ -43,6 +58,7 @@ func _send_web_ready() -> void:
 
 
 func _on_viewport_resized() -> void:
+	_apply_content_scale()
 	if not _booted:
 		return
 	var compact := UITheme.is_compact()
