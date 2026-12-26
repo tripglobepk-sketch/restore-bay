@@ -219,13 +219,14 @@ func toast(text: String, icon: String = "res://assets/ui/ic_trophy.svg") -> void
 	body.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	v.add_child(body)
 	toast_layer.add_child(card)
-	card.set_anchors_and_offsets_preset(PRESET_CENTER_TOP)
-	card.position = Vector2(size.x * 0.5 - 220, -120)
-	card.custom_minimum_size = Vector2(minf(440.0, size.x - 36.0), 0)
+	var tw_width := minf(440.0, UITheme.view_size().x - 36.0)
+	card.custom_minimum_size = Vector2(tw_width, 0)
+	card.set_anchors_and_offsets_preset(PRESET_TOP_LEFT)
+	card.position = Vector2(UITheme.view_size().x * 0.5 - tw_width * 0.5, -140.0)
 	var tw := card.create_tween()
 	tw.tween_property(card, "position:y", 24.0, 0.4).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 	tw.tween_interval(2.2)
-	tw.tween_property(card, "position:y", -140.0, 0.3)
+	tw.tween_property(card, "position:y", -160.0, 0.3)
 	tw.tween_callback(card.queue_free)
 	AudioFX.play("reward")
 

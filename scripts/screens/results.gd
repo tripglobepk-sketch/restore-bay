@@ -34,7 +34,7 @@ func build(main_app: Node, data: Dictionary) -> void:
 	centre.set_anchors_and_offsets_preset(PRESET_FULL_RECT)
 	add_child(centre)
 
-	var card := UITheme.panel(14 if compact else 26)
+	var card := UITheme.panel(12 if compact else 26)
 	card.custom_minimum_size = Vector2(minf(660.0, UITheme.view_size().x - 22.0), 0)
 	centre.add_child(card)
 
@@ -61,13 +61,14 @@ func _add_preview(parent: Control, compact: bool) -> void:
 	preview.texture = load(GameData.vehicle_for_level(int(payload["level_index"]))["exterior"])
 	preview.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	preview.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	preview.custom_minimum_size.y = 126 if compact else 250
+	preview.custom_minimum_size.y = 110 if compact else 250
 	preview.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	preview.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	parent.add_child(preview)
-	var compare := UITheme.button("Hold for arrival condition", "", 15 if compact else 19)
+	var compare := UITheme.button("Hold for arrival condition", "", 13 if compact else 19)
 	if compact:
-		compare.custom_minimum_size.y = 38
+		compare.custom_minimum_size.y = 34
+		compare.add_theme_stylebox_override("normal", UITheme.style(UITheme.PANEL, 14, UITheme.TEAL_DARK, 2, false))
 	compare.button_down.connect(func(): preview.material = _arrival_material())
 	compare.button_up.connect(func(): preview.material = null)
 	parent.add_child(compare)
@@ -119,7 +120,7 @@ func _add_footer_rows(parent: Control, compact: bool) -> void:
 		var best_l := UITheme.label("New personal best", 14 if compact else 17, UITheme.TEAL)
 		best_l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		parent.add_child(best_l)
-	_reward_note = UITheme.label("", 14 if compact else 16, UITheme.TEAL, true)
+	_reward_note = UITheme.label("", 13 if compact else 16, UITheme.TEAL, true)
 	_reward_note.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_reward_note.visible = false
 	parent.add_child(_reward_note)
@@ -130,9 +131,10 @@ func _reward_offer_available() -> bool:
 
 
 func _make_reward_button(compact: bool) -> Button:
-	var font_size := 14 if compact else 23
+	var font_size := 13 if compact else 23
 	var b := UITheme.primary_button("Watch ad  +%d coins" % Monetization.REWARD_COINS, "res://assets/ui/glyph_play.svg", font_size)
-	b.custom_minimum_size.y = 50 if compact else 70
+	b.custom_minimum_size.y = 44 if compact else 70
+	b.add_theme_constant_override("icon_max_width", 20 if compact else 32)
 	b.pressed.connect(func(): _on_reward_pressed(b))
 	return b
 
@@ -168,62 +170,52 @@ func _add_primary_buttons(parent: Control, compact: bool, idx: int, has_next: bo
 	# The rewarded offer and the normal continue button share size, font and colour.
 	if _reward_offer_available():
 		Monetization.mark_offered()
-		var row := HBoxContainer.new()
-		row.add_theme_constant_override("separation", 8)
-		parent.add_child(row)
 		var primary: Button
 		if has_next:
-			primary = UITheme.primary_button("Next job", "res://assets/ui/glyph_play.svg", 22)
+			primary = UITheme.primary_button("Next job", "res://assets/ui/glyph_play.svg", 13 if compact else 23)
 			primary.pressed.connect(func():
 				AudioFX.play("ui_click")
 				app.start_level(idx + 1))
 		else:
-			primary = UITheme.primary_button("Back to the bay", "res://assets/ui/glyph_home.svg", 22)
+			primary = UITheme.primary_button("Done" if compact else "Back to the bay", "res://assets/ui/glyph_home.svg", 13 if compact else 23)
 			primary.pressed.connect(func():
 				AudioFX.play("ui_click")
 				app.go_menu())
-		primary.custom_minimum_size.y = 50 if compact else 70
-		primary.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		if compact:
-			row.add_child(primary)
-			var ad_btn := _make_reward_button(true)
-			ad_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-			row.add_child(ad_btn)
-			_reward_btn = ad_btn
-		else:
-			parent.add_child(primary)
-			var ad_btn := _make_reward_button(false)
-			parent.add_child(ad_btn)
-			_reward_btn = ad_btn
+		primary.custom_minimum_size.y = 44 if compact else 70
+		primary.add_theme_constant_override("icon_max_width", 20 if compact else 32)
+		parent.add_child(primary)
+		var ad_btn := _make_reward_button(compact)
+		parent.add_child(ad_btn)
+		_reward_btn = ad_btn
+		return
+	if has_next:
+		var next := UITheme.primary_button("Next job", "res://assets/ui/glyph_play.svg", 16 if compact else 28)
+		next.custom_minimum_size.y = 44 if compact else 88
+		next.pressed.connect(func():
+			AudioFX.play("ui_click")
+			app.start_level(idx + 1))
+		parent.add_child(next)
 	else:
-		if has_next:
-			var next := UITheme.primary_button("Next job", "res://assets/ui/glyph_play.svg", 22 if compact else 28)
-			next.custom_minimum_size.y = 50 if compact else 88
-			next.pressed.connect(func():
-				AudioFX.play("ui_click")
-				app.start_level(idx + 1))
-			parent.add_child(next)
-		else:
-			var home := UITheme.primary_button("Back to the bay", "res://assets/ui/glyph_home.svg", 22 if compact else 28)
-			home.custom_minimum_size.y = 50 if compact else 88
-			home.pressed.connect(func():
-				AudioFX.play("ui_click")
-				app.go_menu())
-			parent.add_child(home)
+		var home := UITheme.primary_button("Done" if compact else "Back to the bay", "res://assets/ui/glyph_home.svg", 16 if compact else 28)
+		home.custom_minimum_size.y = 44 if compact else 88
+		home.pressed.connect(func():
+			AudioFX.play("ui_click")
+			app.go_menu())
+		parent.add_child(home)
 
 
 func _add_secondary_buttons(parent: Control, compact: bool, idx: int, has_next: bool) -> void:
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 8)
-	var replay := UITheme.button("Replay", "res://assets/ui/glyph_back.svg", 16 if compact else 20)
-	replay.custom_minimum_size.y = 40 if compact else 68
+	var replay := UITheme.button("Replay", "res://assets/ui/glyph_back.svg", 15 if compact else 20)
+	replay.custom_minimum_size.y = 36 if compact else 68
 	replay.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	replay.pressed.connect(func():
 		AudioFX.play("ui_click")
 		app.start_level(idx))
 	row.add_child(replay)
-	var garage := UITheme.button("Garage", "res://assets/ui/glyph_garage.svg", 16 if compact else 20)
-	garage.custom_minimum_size.y = 40 if compact else 68
+	var garage := UITheme.button("Garage", "res://assets/ui/glyph_garage.svg", 15 if compact else 20)
+	garage.custom_minimum_size.y = 36 if compact else 68
 	garage.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	garage.pressed.connect(func():
 		AudioFX.play("ui_click")
@@ -274,10 +266,10 @@ func _build_compact(card: PanelContainer, star_nodes: Array[TextureRect], idx: i
 	left.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	left.add_theme_constant_override("separation", 5)
 	h.add_child(left)
-	var done := UITheme.label("JOB COMPLETE", 15, UITheme.GOLD, true)
+	var done := UITheme.label("JOB COMPLETE", 13, UITheme.GOLD, true)
 	done.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	left.add_child(done)
-	var name_l := UITheme.label(String(payload.get("vehicle", "Vehicle")), 23, UITheme.INK, true)
+	var name_l := UITheme.label(String(payload.get("vehicle", "Vehicle")), 20, UITheme.INK, true)
 	name_l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	name_l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	left.add_child(name_l)
@@ -290,9 +282,9 @@ func _build_compact(card: PanelContainer, star_nodes: Array[TextureRect], idx: i
 	stars_row.alignment = BoxContainer.ALIGNMENT_CENTER
 	stars_row.add_theme_constant_override("separation", 8)
 	right.add_child(stars_row)
-	_star_nodes_to(stars_row, star_nodes, 54)
+	_star_nodes_to(stars_row, star_nodes, 46)
 	if bool(payload.get("first_clear", false)):
-		var badge := UITheme.label("First restoration complete", 13, UITheme.TEAL)
+		var badge := UITheme.label("First restoration complete", 12, UITheme.TEAL)
 		badge.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		right.add_child(badge)
 	right.add_child(UITheme.separator(1, Color(1, 1, 1, 0.14)))
@@ -308,10 +300,10 @@ func _row(title: String, value: String, color: Color, compact: bool = false) -> 
 
 func _row_value(title: String, value: String, color: Color, compact: bool = false) -> Label:
 	var h := HBoxContainer.new()
-	var l := UITheme.label(title, 15 if compact else 20, UITheme.MUTED)
+	var l := UITheme.label(title, 13 if compact else 20, UITheme.MUTED)
 	l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	h.add_child(l)
-	var val := UITheme.label(value, 16 if compact else 22, color, true)
+	var val := UITheme.label(value, 14 if compact else 22, color, true)
 	h.add_child(val)
 	return val
 

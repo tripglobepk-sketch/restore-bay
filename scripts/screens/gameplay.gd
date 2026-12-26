@@ -107,7 +107,7 @@ func _show_brief_banner() -> void:
 	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	strip.add_child(l)
 	overlay.add_child(strip)
-	strip.set_anchors_and_offsets_preset(PRESET_CENTER_TOP)
+	strip.set_anchors_and_offsets_preset(PRESET_TOP_LEFT)
 	var w := minf(600.0, UITheme.view_size().x - 36.0)
 	strip.custom_minimum_size = Vector2(w, 0)
 	strip.position = Vector2(UITheme.view_size().x * 0.5 - w * 0.5, 58.0 if compact else 174.0)
@@ -904,8 +904,8 @@ func _complete_stage() -> void:
 	var banner_w := 400.0 if compact else 480.0
 	banner.add_child(UITheme.label("Stage complete  ·  " + String(STAGES[stage_index]["title"]),
 		18 if compact else 22, UITheme.INK, true))
-	banner.set_anchors_and_offsets_preset(PRESET_CENTER_TOP)
-	banner.position = Vector2(size.x * 0.5 - banner_w * 0.5, 66.0 if compact else 150.0)
+	banner.set_anchors_and_offsets_preset(PRESET_TOP_LEFT)
+	banner.position = Vector2(UITheme.view_size().x * 0.5 - banner_w * 0.5, 66.0 if compact else 150.0)
 	banner.custom_minimum_size = Vector2(banner_w, 0)
 	overlay.add_child(banner)
 	FX.pop(banner)
