@@ -144,49 +144,66 @@ sqd.text((48, 696), "DETAIL MASTER", font=font(FONT_SEMI, 24), fill=TEAL)
 sqd.rectangle((44, 684, 104, 688), fill=TEAL)
 save_jpg(sq, 'cover_800x800.jpg')
 
-# --- 800x1200 portrait cover ------------------------------------------------
+# --- portrait covers (800x1200 and Playgama's 1080x1920) --------------------
 bay = Image.open(PLATES / 'bay.jpg').convert('RGB')
-port = ImageOps.fit(bay, (800, 1200), Image.Resampling.LANCZOS).convert('RGBA')
-port = gradient_scrim(port, (0, 0, 800, 520), a0=235, a1=0, vertical=True)
-port = gradient_scrim(port, (0, 800, 800, 1200), a0=0, a1=245, vertical=True)
-# A hero car with a soft studio glow.
 car_path = ROOT / 'assets/studio/hatch.png'
-if car_path.exists():
-    car = Image.open(car_path).convert('RGBA')
-    car = ImageOps.fit(car, (748, 499), Image.Resampling.LANCZOS)
-    glow = Image.new('RGBA', (800, 1200), (0, 0, 0, 0))
-    ImageDraw.Draw(glow).ellipse((90, 590, 710, 880), fill=(56, 205, 184, 70))
-    glow = glow.filter(ImageFilter.GaussianBlur(38))
-    port = Image.alpha_composite(port, glow)
-    port.alpha_composite(car, (26, 430))
-    # dirty/before accent on left half of the car
-    before = Image.open(car_path).convert('RGBA')
-    before = ImageOps.fit(before, (748, 499), Image.Resampling.LANCZOS)
-    dirt = Image.new('RGBA', before.size, (0, 0, 0, 0))
-    dd = ImageDraw.Draw(dirt)
-    for x in range(0, before.width // 2):
-        t = 1.0 - abs(x - before.width * 0.25) / (before.width * 0.25)
-        dd.line((x, 0, x, before.height), fill=(68, 45, 24, int(150 * t)))
-    dirty = Image.alpha_composite(before, dirt)
-    # simple left fade using a mask
-    mask_l = Image.new('L', before.size, 0)
-    md = ImageDraw.Draw(mask_l)
-    for x in range(0, before.width // 2):
-        md.line((x, 0, x, before.height), fill=int(230 * (1 - x / (before.width / 2)) ** 0.6))
-    dirty.putalpha(Image.composite(before.getchannel('A'), Image.new('L', before.size, 0), mask_l))
-    port.alpha_composite(dirty, (26, 430))
 
-port_rgb = port.convert('RGB')
-pd = ImageDraw.Draw(port_rgb)
-em = rounded(ImageOps.fit(emblem, (116, 116), Image.Resampling.LANCZOS), 24)
-port_rgb.paste(em, (342, 70), em)
-pd.text((400, 214), "RESTORE", font=font(FONT_BOLD, 76), fill=WHITE, anchor='mm', stroke_width=3, stroke_fill=NAVY)
-pd.text((400, 300), "BAY", font=font(FONT_BOLD, 108), fill=GOLD, anchor='mm', stroke_width=3, stroke_fill=NAVY)
-pd.text((400, 382), "DETAIL MASTER", font=font(FONT_SEMI, 27), fill=TEAL, anchor='mm')
-pd.rounded_rectangle((300, 1000, 500, 1004), radius=2, fill=GOLD)
-pd.text((400, 1026), "RUST TO RADIANCE", font=font(FONT_SEMI, 24), fill=WHITE, anchor='mm')
-pd.text((400, 1072), "8 cars  ·  8 stages  ·  one perfect shine", font=font(FONT_MED, 18), fill=(200, 225, 232), anchor='mm')
-save_jpg(port_rgb, 'cover_800x1200.jpg')
+
+def make_portrait(w, h, name):
+    s = w / 1080.0
+    port = ImageOps.fit(bay, (w, h), Image.Resampling.LANCZOS).convert('RGBA')
+    port = gradient_scrim(port, (0, 0, w, int(h * 0.42)), a0=235, a1=0, vertical=True)
+    port = gradient_scrim(port, (0, int(h * 0.68), w, h), a0=0, a1=245, vertical=True)
+    if car_path.exists():
+        cw, ch = int(w * 0.94), int(w * 0.94 / 1.5)
+        cx, cy = (w - cw) // 2, int(h * 0.36)
+        car = ImageOps.fit(Image.open(car_path).convert('RGBA'), (cw, ch), Image.Resampling.LANCZOS)
+        glow = Image.new('RGBA', (w, h), (0, 0, 0, 0))
+        ImageDraw.Draw(glow).ellipse((int(w * 0.08), cy + int(ch * 0.2), int(w * 0.92), cy + int(ch * 1.05)),
+                                     fill=(56, 205, 184, 80))
+        glow = glow.filter(ImageFilter.GaussianBlur(int(46 * s)))
+        port = Image.alpha_composite(port, glow)
+        # Soft contact shadow.
+        sh = Image.new('RGBA', (w, h), (0, 0, 0, 0))
+        ImageDraw.Draw(sh).ellipse((int(w * 0.12), cy + int(ch * 0.72), int(w * 0.88), cy + int(ch * 1.04)),
+                                   fill=(0, 0, 0, 170))
+        port = Image.alpha_composite(port, sh.filter(ImageFilter.GaussianBlur(int(24 * s))))
+        port.alpha_composite(car, (cx, cy))
+        # Muddy before half fading into clean paint.
+        before = ImageOps.fit(Image.open(car_path).convert('RGBA'), (cw, ch), Image.Resampling.LANCZOS)
+        dirt = Image.new('RGBA', before.size, (0, 0, 0, 0))
+        dd = ImageDraw.Draw(dirt)
+        for x in range(0, int(cw * 0.56)):
+            t = 1.0 - x / (cw * 0.56)
+            dd.line((x, 0, x, ch), fill=(74, 46, 22, int(205 * (t ** 0.7))))
+        dirty = Image.alpha_composite(before, dirt)
+        mask_l = Image.new('L', before.size, 0)
+        md = ImageDraw.Draw(mask_l)
+        for x in range(0, int(cw * 0.56)):
+            t = 1.0 - x / (cw * 0.56)
+            md.line((x, 0, x, ch), fill=int(245 * (t ** 0.55)))
+        dirty.putalpha(Image.composite(before.getchannel('A'), Image.new('L', before.size, 0), mask_l))
+        port.alpha_composite(dirty, (cx, cy))
+    out = port.convert('RGB')
+    d = ImageDraw.Draw(out)
+    em_px = int(166 * s)
+    em = rounded(ImageOps.fit(emblem, (em_px, em_px), Image.Resampling.LANCZOS), int(36 * s))
+    out.paste(em, ((w - em_px) // 2, int(h * 0.045)), em)
+    d.text((w // 2, int(h * 0.185)), "RESTORE", font=font(FONT_BOLD, int(108 * s)), fill=WHITE, anchor='mm',
+           stroke_width=max(2, int(4 * s)), stroke_fill=NAVY)
+    d.text((w // 2, int(h * 0.258)), "BAY", font=font(FONT_BOLD, int(156 * s)), fill=GOLD, anchor='mm',
+           stroke_width=max(2, int(4 * s)), stroke_fill=NAVY)
+    d.text((w // 2, int(h * 0.322)), "DETAIL MASTER", font=font(FONT_SEMI, int(38 * s)), fill=TEAL, anchor='mm')
+    y_line = int(h * 0.835)
+    d.line((w // 2 - int(110 * s), y_line, w // 2 + int(110 * s), y_line), fill=GOLD, width=max(2, int(5 * s)))
+    d.text((w // 2, y_line + int(48 * s)), "RUST TO RADIANCE", font=font(FONT_SEMI, int(38 * s)), fill=WHITE, anchor='mm')
+    d.text((w // 2, y_line + int(106 * s)), "8 cars  ·  8 stages  ·  one perfect shine",
+           font=font(FONT_MED, int(27 * s)), fill=(200, 225, 232), anchor='mm')
+    save_jpg(out, name)
+
+
+make_portrait(800, 1200, 'cover_800x1200.jpg')
+make_portrait(1080, 1920, 'cover_1080x1920.jpg')
 
 # --- Store thumbnails (no lettering on the small sizes) --------------------
 def thumb(w, h, name, crop_left=0.42):

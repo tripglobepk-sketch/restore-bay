@@ -35,7 +35,7 @@ Generated with Gemini 3 Nano Banana key art and emblem, then composed with Poppi
 
 - `cover_1920x1080.jpg`, `cover_1280x720.jpg`, `cover_social_1200x630.jpg`
 - `cover_800x800.jpg`
-- `cover_800x1200.jpg`
+- `cover_800x1200.jpg`, `cover_1080x1920.jpg` (Playgama portrait 9:16 slot)
 - `thumb_512x512.jpg`, `thumb_512x384.jpg`, `thumb_200x120.jpg`
 - App icon and menu emblem: `assets/brand/app_icon.png`, `assets/brand/emblem.png`
 
