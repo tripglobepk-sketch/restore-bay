@@ -9,7 +9,7 @@ signal host_event(name: String, data: Dictionary)
 var mode := "native"
 var platform_name := ""
 var language := "en"
-var ready := false
+var host_ready := false
 var ads_supported := false
 var rewarded_supported := false
 var audio_enabled := true
@@ -47,7 +47,7 @@ func _apply_info(info: Dictionary) -> void:
 	mode = String(info.get("mode", "local"))
 	platform_name = String(info.get("platform", ""))
 	language = String(info.get("language", "en"))
-	ready = bool(info.get("ready", false))
+	host_ready = bool(info.get("ready", false))
 	uses_external_storage = bool(info.get("usesStorage", false))
 	ads_supported = bool(info.get("interstitialSupported", false)) or bool(info.get("rewardedSupported", false))
 	rewarded_supported = bool(info.get("rewardedSupported", false)) and mode in ["bridge", "gamemonetize", "crazygames"]
@@ -73,21 +73,21 @@ func _parse_dict(raw: Variant) -> Dictionary:
 ## Awaited by main before loading the save so cloud progress arrives first.
 func initialise() -> void:
 	if not _js:
-		ready = true
+		host_ready = true
 		return
 	# The web shell awaits RestoreBayHost.init() before starting the engine.
 	for i in 180:
-		if ready:
+		if host_ready:
 			break
 		await get_tree().process_frame
 		var raw: Variant = JavaScriptBridge.eval("window.RestoreBayHost ? JSON.stringify(window.RestoreBayHost.info()) : ''", true)
 		_apply_info(_parse_dict(raw))
-	if not ready:
+	if not host_ready:
 		mode = "local"
 		uses_external_storage = false
 		ads_supported = false
 		rewarded_supported = false
-	ready = true
+	host_ready = true
 	if host_paused and is_inside_tree():
 		get_tree().paused = true
 	var audio: Node = get_node_or_null("/root/AudioFX")
@@ -96,7 +96,7 @@ func initialise() -> void:
 
 
 func _process(delta: float) -> void:
-	if not _js or not ready:
+	if not _js or not host_ready:
 		return
 	_poll_clock += delta
 	if _poll_clock < 0.08:
