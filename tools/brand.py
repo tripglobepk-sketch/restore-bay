@@ -68,7 +68,7 @@ def gradient_scrim(img, box, color=(4, 12, 18), a0=235, a1=0, vertical=True):
         for x in range(x0, x1):
             t = (x - x0) / max(1, (x1 - x0 - 1))
             d.line((x, y0, x, y1), fill=(*color, int(a0 + (a1 - a0) * t)))
-    return Image.alpha_composite(img.convert('RGBA'), overlay).convert('RGB')
+    return Image.alpha_composite(img.convert('RGBA'), overlay)
 
 
 def draw_title(img, x, y, scale=1.0, align_left=True):
@@ -136,6 +136,7 @@ for x in range(0, 420):
     t = x / 420.0
     gd.line((x, 0, x, 800), fill=(4, 12, 18, int(120 * (1 - t))))
 sq = Image.alpha_composite(sq, grad).convert('RGB')
+# Keep the square cover RGB for text drawing below.
 sqd = ImageDraw.Draw(sq)
 sqd.text((44, 496), "RESTORE", font=font(FONT_BOLD, 78), fill=WHITE, stroke_width=3, stroke_fill=NAVY)
 sqd.text((44, 572), "BAY", font=font(FONT_BOLD, 102), fill=GOLD, stroke_width=3, stroke_fill=NAVY)
@@ -167,8 +168,6 @@ if car_path.exists():
         t = 1.0 - abs(x - before.width * 0.25) / (before.width * 0.25)
         dd.line((x, 0, x, before.height), fill=(68, 45, 24, int(150 * t)))
     dirty = Image.alpha_composite(before, dirt)
-    dirty.putalpha(Image.composite(before.getchannel('A'), Image.new('L', before.size, 0),
-                                   Image.linear_gradient('L').resize(before.size).rotate(0)))
     # simple left fade using a mask
     mask_l = Image.new('L', before.size, 0)
     md = ImageDraw.Draw(mask_l)
