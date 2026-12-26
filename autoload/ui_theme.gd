@@ -29,12 +29,25 @@ func _ready() -> void:
 ## True for landscape, square and other short viewports. Screens switch to a
 ## compact layout that fits without clipping.
 func is_compact() -> bool:
-	var vp := get_viewport().get_visible_rect().size
-	return vp.y < 820.0
+	return _window_ratio() >= 0.78
 
 
+## Logical canvas size produced by the project's expand stretch mode.
 func view_size() -> Vector2:
-	return get_viewport().get_visible_rect().size
+	var ratio := _window_ratio()
+	if ratio >= 720.0 / 1280.0:
+		return Vector2(720.0, 720.0 / maxf(ratio, 0.05))
+	return Vector2(1280.0 * ratio, 1280.0)
+
+
+func _window_ratio() -> float:
+	var win := DisplayServer.window_get_size()
+	if win.x > 0 and win.y > 0:
+		return float(win.x) / float(win.y)
+	var vp := get_viewport().get_visible_rect().size
+	if vp.x > 0.0 and vp.y > 0.0:
+		return vp.x / vp.y
+	return 720.0 / 1280.0
 
 
 func mute_button(px: int = 56) -> Button:

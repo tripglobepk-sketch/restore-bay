@@ -37,10 +37,11 @@ shots = root / 'build/shots'
 if shots.is_dir():
     target = web / 'promo'
     target.mkdir(exist_ok=True)
-    for name in ['home.png', 'wash.png', 'repair.png', 'cabin.png']:
-        src = shots / name
-        if src.is_file():
-            shutil.copy2(src, target / ('screenshot_' + name))
+    for base in ['home', 'garage', 'cabin', 'wash', 'repair', 'results']:
+        for tag in ['tall', 'wide']:
+            src = shots / f'{base}_{tag}.png'
+            if src.is_file():
+                shutil.copy2(src, target / f'screenshot_{base}_{tag}.png')
 
 html = (web / 'index.html').read_text(encoding='utf-8')
 for needle in ['playgama-bridge.js', 'host.js', 'GODOT_CONFIG', 'portal-config.js']:
