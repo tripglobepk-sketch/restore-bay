@@ -59,10 +59,28 @@ var time_label: Label
 var progress_bar: ProgressBar
 var stage_chips: Array[Control] = []
 var tool_buttons := {}
-var tool_row: HBoxContainer
+var tool_row: BoxContainer
 var overlay: Control
 var canvas_dim: ColorRect
 var center_layer: CenterContainer
+var compact := false
+var layout_margin: MarginContainer
+var layout_root: BoxContainer
+var left_col: VBoxContainer
+var topbar: HBoxContainer
+var stage_row_box: HBoxContainer
+var chips_row: HBoxContainer
+var progress_box: VBoxContainer
+var tools_panel: PanelContainer
+var percent_label: Label
+var caption_label: Label
+var current_tool := "hand"
+var intro_open := false
+var pause_open := false
+var _pause_canvas: DirtCanvas = null
+var _pause_old_filter := 0
+var _pause_dim: ColorRect = null
+var _pause_card: Control = null
 
 
 func build(main_app: Node, index: int) -> void:
@@ -72,13 +90,39 @@ func build(main_app: Node, index: int) -> void:
 	vehicle = GameData.VEHICLES[level["vehicle"]]
 	_build_ui()
 	_build_canvases()
-	_show_intro()
+	_start_stage(0)
+	_show_brief_banner()
 	set_process(true)
+
+
+## Small non-blocking job brief so the player lands directly in gameplay.
+func _show_brief_banner() -> void:
+	if overlay == null:
+		return
+	var strip := UITheme.card(Color(0.04, 0.1, 0.14, 0.94), 14)
+	strip.mouse_filter = MOUSE_FILTER_IGNORE
+	var text := "Job %d/%d · %s\n%s" % [level_index + 1, GameData.LEVELS.size(), level["intro"], STAGES[0]["hint"]]
+	var l := UITheme.label(text, 14 if compact else 17, UITheme.INK, true)
+	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	strip.add_child(l)
+	overlay.add_child(strip)
+	strip.set_anchors_and_offsets_preset(PRESET_CENTER_TOP)
+	var w := minf(600.0, UITheme.view_size().x - 36.0)
+	strip.custom_minimum_size = Vector2(w, 0)
+	strip.position = Vector2(UITheme.view_size().x * 0.5 - w * 0.5, 58.0 if compact else 174.0)
+	strip.modulate.a = 0.0
+	var tw := strip.create_tween()
+	tw.tween_property(strip, "modulate:a", 1.0, 0.2)
+	tw.tween_interval(3.4)
+	tw.tween_property(strip, "modulate:a", 0.0, 0.4)
+	tw.tween_callback(strip.queue_free)
 
 
 func _build_ui() -> void:
 	set_anchors_and_offsets_preset(PRESET_FULL_RECT)
 	mouse_filter = MOUSE_FILTER_PASS
+	compact = UITheme.is_compact()
 
 	var bg := TextureRect.new()
 	var bg_path := "res://assets/studio/bay.jpg"
@@ -90,6 +134,12 @@ func _build_ui() -> void:
 	bg.modulate = Color(0.92, 0.95, 0.97)
 	add_child(bg)
 
+	var tint := ColorRect.new()
+	tint.color = Color(0.015, 0.035, 0.05, 0.58)
+	tint.set_anchors_and_offsets_preset(PRESET_FULL_RECT)
+	tint.mouse_filter = MOUSE_FILTER_IGNORE
+	add_child(tint)
+
 	var vign := TextureRect.new()
 	vign.texture = load("res://assets/tex/vignette.png")
 	vign.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
@@ -98,49 +148,48 @@ func _build_ui() -> void:
 	vign.mouse_filter = MOUSE_FILTER_IGNORE
 	add_child(vign)
 
-	var margin := MarginContainer.new()
-	margin.set_anchors_and_offsets_preset(PRESET_FULL_RECT)
-	margin.add_theme_constant_override("margin_left", 20)
-	margin.add_theme_constant_override("margin_right", 20)
-	margin.add_theme_constant_override("margin_top", 14)
-	margin.add_theme_constant_override("margin_bottom", 16)
-	add_child(margin)
+	layout_margin = MarginContainer.new()
+	layout_margin.set_anchors_and_offsets_preset(PRESET_FULL_RECT)
+	add_child(layout_margin)
 
-	var col := VBoxContainer.new()
-	col.add_theme_constant_override("separation", 10)
-	margin.add_child(col)
+	layout_root = BoxContainer.new()
+	layout_root.add_theme_constant_override("separation", 8)
+	layout_margin.add_child(layout_root)
+
+	left_col = VBoxContainer.new()
+	left_col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	left_col.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	left_col.add_theme_constant_override("separation", 4)
 
 	# --- top bar ---------------------------------------------------------
-	var top := HBoxContainer.new()
-	top.add_theme_constant_override("separation", 8)
-	var back := UITheme.icon_button("res://assets/ui/ic_back.svg", 62)
+	topbar = HBoxContainer.new()
+	topbar.add_theme_constant_override("separation", 6)
+	var back := UITheme.icon_button("res://assets/ui/ic_back.svg", 54)
 	back.pressed.connect(_ask_pause)
-	top.add_child(back)
-	title_label = UITheme.label(level["name"], 23, UITheme.INK, true)
+	topbar.add_child(back)
+	title_label = UITheme.label(level["name"], 21, UITheme.INK, true)
 	title_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	title_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	top.add_child(title_label)
-	time_label = UITheme.label("0:00", 22, UITheme.TEAL, true)
+	title_label.clip_text = true
+	topbar.add_child(title_label)
+	time_label = UITheme.label("0:00", 20, UITheme.TEAL, true)
 	time_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	top.add_child(time_label)
-	var coin_chip := UITheme.card(UITheme.PANEL, 22)
-	coin_chip.add_child(UITheme.coin_chip(SaveManager.coins()))
-	top.add_child(coin_chip)
-	col.add_child(top)
+	topbar.add_child(time_label)
+	topbar.add_child(UITheme.coin_pill(SaveManager.coins(), compact))
+	topbar.add_child(UITheme.mute_button(46 if compact else 50))
 
 	# --- stage title + chips ---------------------------------------------
-	var stage_row := HBoxContainer.new()
+	stage_row_box = HBoxContainer.new()
 	stage_label = UITheme.label(STAGES[0]["title"], 17, UITheme.MUTED)
 	stage_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	stage_row.add_child(stage_label)
+	stage_row_box.add_child(stage_label)
 	stage_counter = UITheme.label("1 / %d" % STAGES.size(), 15, UITheme.MUTED)
-	stage_row.add_child(stage_counter)
-	stage_row.custom_minimum_size = Vector2(0, 24)
-	col.add_child(stage_row)
+	stage_row_box.add_child(stage_counter)
+	stage_row_box.custom_minimum_size = Vector2(0, 22)
 
-	var chips := HBoxContainer.new()
-	chips.alignment = BoxContainer.ALIGNMENT_CENTER
-	chips.add_theme_constant_override("separation", 6)
+	chips_row = HBoxContainer.new()
+	chips_row.alignment = BoxContainer.ALIGNMENT_CENTER
+	chips_row.add_theme_constant_override("separation", 6)
 	for i in STAGES.size():
 		var chip := PanelContainer.new()
 		var sb := UITheme.style(Color(0.05, 0.12, 0.15, 0.6), 8, Color(1, 1, 1, 0.12), 1, false)
@@ -151,34 +200,32 @@ func _build_ui() -> void:
 		chip.add_theme_stylebox_override("panel", sb)
 		chip.custom_minimum_size = Vector2(0, 8)
 		chip.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		chips.add_child(chip)
+		chips_row.add_child(chip)
 		stage_chips.append(chip)
-	col.add_child(chips)
 
 	# --- canvases --------------------------------------------------------
 	canvas_holder = Control.new()
 	canvas_holder.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	canvas_holder.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	canvas_holder.mouse_filter = MOUSE_FILTER_IGNORE
-	col.add_child(canvas_holder)
 
-	var progress_box := VBoxContainer.new()
-	progress_box.add_theme_constant_override("separation", 4)
+	progress_box = VBoxContainer.new()
+	progress_box.add_theme_constant_override("separation", 3)
 	progress_bar = UITheme.progress_bar(UITheme.TEAL, 20)
 	progress_box.add_child(progress_bar)
 	hint_label = UITheme.label(STAGES[0]["hint"], 18, UITheme.MUTED)
 	hint_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	hint_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	progress_box.add_child(hint_label)
-	col.add_child(progress_box)
 
 	# --- tools -----------------------------------------------------------
-	var tools_panel := UITheme.panel(10)
-	tool_row = HBoxContainer.new()
+	tools_panel = UITheme.panel(8)
+	tool_row = BoxContainer.new()
 	tool_row.alignment = BoxContainer.ALIGNMENT_CENTER
-	tool_row.add_theme_constant_override("separation", 10)
+	tool_row.add_theme_constant_override("separation", 8)
 	tools_panel.add_child(tool_row)
-	col.add_child(tools_panel)
+
+	_arrange_layout(compact)
 
 	overlay = Control.new()
 	overlay.set_anchors_and_offsets_preset(PRESET_FULL_RECT)
@@ -186,7 +233,7 @@ func _build_ui() -> void:
 	add_child(overlay)
 
 	canvas_dim = ColorRect.new()
-	canvas_dim.color = Color(0.02, 0.05, 0.07, 0.55)
+	canvas_dim.color = Color(0.02, 0.05, 0.07, 0.62)
 	canvas_dim.set_anchors_and_offsets_preset(PRESET_FULL_RECT)
 	canvas_dim.mouse_filter = MOUSE_FILTER_IGNORE
 	canvas_dim.visible = false
@@ -196,6 +243,81 @@ func _build_ui() -> void:
 	center_layer.set_anchors_and_offsets_preset(PRESET_FULL_RECT)
 	center_layer.mouse_filter = MOUSE_FILTER_IGNORE
 	overlay.add_child(center_layer)
+
+
+func _arrange_layout(use_compact: bool) -> void:
+	compact = use_compact
+	var sections: Array[Control] = [topbar, stage_row_box, chips_row, canvas_holder, progress_box, tools_panel]
+	for s in sections:
+		if s == null:
+			continue
+		var parent := s.get_parent()
+		if parent != null:
+			parent.remove_child(s)
+	if compact:
+		layout_root.vertical = false
+		left_col.add_child(topbar)
+		left_col.add_child(stage_row_box)
+		left_col.add_child(chips_row)
+		left_col.add_child(canvas_holder)
+		left_col.add_child(progress_box)
+		layout_root.add_child(left_col)
+		layout_root.add_child(tools_panel)
+		tools_panel.custom_minimum_size = Vector2(174, 0)
+		tools_panel.size_flags_horizontal = Control.SIZE_SHRINK_END
+		tools_panel.size_flags_vertical = Control.SIZE_EXPAND_FILL
+		layout_margin.add_theme_constant_override("margin_left", 8)
+		layout_margin.add_theme_constant_override("margin_right", 8)
+		layout_margin.add_theme_constant_override("margin_top", 6)
+		layout_margin.add_theme_constant_override("margin_bottom", 6)
+		title_label.add_theme_font_size_override("font_size", 19)
+		time_label.add_theme_font_size_override("font_size", 18)
+		stage_label.add_theme_font_size_override("font_size", 15)
+		stage_counter.add_theme_font_size_override("font_size", 13)
+		hint_label.add_theme_font_size_override("font_size", 15)
+		progress_bar.custom_minimum_size.y = 12
+	else:
+		if left_col.get_parent() != null:
+			left_col.get_parent().remove_child(left_col)
+		layout_root.vertical = true
+		for s in sections:
+			if s != null:
+				layout_root.add_child(s)
+		tools_panel.custom_minimum_size = Vector2(0, 0)
+		tools_panel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		tools_panel.size_flags_vertical = Control.SIZE_SHRINK_END
+		layout_margin.add_theme_constant_override("margin_left", 20)
+		layout_margin.add_theme_constant_override("margin_right", 20)
+		layout_margin.add_theme_constant_override("margin_top", 14)
+		layout_margin.add_theme_constant_override("margin_bottom", 16)
+		title_label.add_theme_font_size_override("font_size", 23)
+		time_label.add_theme_font_size_override("font_size", 22)
+		stage_label.add_theme_font_size_override("font_size", 17)
+		stage_counter.add_theme_font_size_override("font_size", 15)
+		hint_label.add_theme_font_size_override("font_size", 18)
+		progress_bar.custom_minimum_size.y = 20
+	if tool_row != null:
+		tool_row.vertical = compact
+		if tool_row.get_child_count() > 0 and current_tool != "" and STAGES.size() > stage_index and stage_index >= 0:
+			_build_tool_row(current_tool)
+
+
+func on_orientation_changed(new_compact: bool) -> void:
+	if new_compact == compact:
+		return
+	_arrange_layout(new_compact)
+	if intro_open:
+		for c in center_layer.get_children():
+			c.queue_free()
+		intro_open = false
+		_show_intro()
+	elif pause_open:
+		for c in center_layer.get_children():
+			c.queue_free()
+		pause_open = false
+		_build_pause_card()
+	if bin != null and is_instance_valid(bin):
+		_place_bin()
 
 
 func _build_canvases() -> void:
@@ -273,54 +395,96 @@ func _place_bin() -> void:
 		return
 	var rect: Rect2 = canvas_fit.get_global_rect()
 	var bottom := rect.end.y - global_position.y
-	bin.position = Vector2(size.x * 0.5 - 66, bottom - 135)
+	var centre_x := rect.position.x + rect.size.x * 0.5 - global_position.x
+	bin.position = Vector2(centre_x - 66.0, bottom - (126.0 if compact else 135.0))
+	if bin.size.x > 1.0 and canvas_fit != null and canvas_fit.size.x > 0.0:
+		bin.visible = stage_index == 0 and stage_active
 
 
-func _show_intro() -> void:
-	var card := UITheme.panel(24)
-	card.custom_minimum_size = Vector2(560, 0)
-	var v := VBoxContainer.new()
-	v.add_theme_constant_override("separation", 10)
-	card.add_child(v)
-
-	var tag := UITheme.label("JOB %d OF %d" % [level_index + 1, GameData.LEVELS.size()], 18, UITheme.GOLD, true)
-	tag.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	v.add_child(tag)
-	v.add_child(UITheme.label(vehicle["name"], 34, UITheme.INK, true))
-	v.add_child(UITheme.label(level["intro"], 19, UITheme.MUTED))
-
-	var art := TextureRect.new()
-	art.texture = load(vehicle["exterior"])
-	art.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	art.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	art.custom_minimum_size = Vector2(0, 250)
-	v.add_child(art)
-
+func _intro_checklist(parent: Control, font_size: int, dot_size: int) -> void:
 	for s in ["Clear the rubbish", "Vacuum the interior", "Wipe the stains",
-			"Foam, wash and scrub", "Repair, polish, collect your pay"]:
+			"Foam, wash and scrub", "Repair, polish and collect your pay"]:
 		var row := HBoxContainer.new()
-		row.add_theme_constant_override("separation", 10)
+		row.add_theme_constant_override("separation", 8)
 		var dot := TextureRect.new()
 		dot.texture = load("res://assets/ui/ic_check.svg")
-		dot.custom_minimum_size = Vector2(28, 28)
+		dot.custom_minimum_size = Vector2(dot_size, dot_size)
 		dot.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 		dot.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 		row.add_child(dot)
-		row.add_child(UITheme.label(s, 19, UITheme.INK))
-		v.add_child(row)
+		row.add_child(UITheme.label(s, font_size, UITheme.INK))
+		parent.add_child(row)
 
-	var start := UITheme.primary_button("Clock in", "res://assets/ui/glyph_play.svg")
-	start.pressed.connect(func():
-		AudioFX.play("ui_click")
-		Haptics.tap()
-		card.queue_free()
-		_start_stage(0))
-	v.add_child(start)
 
+func _show_intro() -> void:
+	intro_open = true
 	overlay.mouse_filter = MOUSE_FILTER_STOP
 	canvas_dim.visible = true
+	center_layer.mouse_filter = MOUSE_FILTER_IGNORE
+	var card := UITheme.panel(16 if compact else 24)
+	if compact:
+		card.custom_minimum_size = Vector2(minf(670.0, UITheme.view_size().x - 24.0), 0)
+		var h := HBoxContainer.new()
+		h.add_theme_constant_override("separation", 14)
+		card.add_child(h)
+		var lv := VBoxContainer.new()
+		lv.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		lv.add_theme_constant_override("separation", 4)
+		h.add_child(lv)
+		var tag := UITheme.label("JOB %d OF %d" % [level_index + 1, GameData.LEVELS.size()], 14, UITheme.GOLD, true)
+		lv.add_child(tag)
+		lv.add_child(UITheme.label(vehicle["name"], 25, UITheme.INK, true))
+		var intro := UITheme.label(level["intro"], 14, UITheme.MUTED)
+		intro.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		lv.add_child(intro)
+		var art := TextureRect.new()
+		art.texture = load(vehicle["exterior"])
+		art.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		art.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		art.custom_minimum_size = Vector2(0, 118)
+		art.size_flags_vertical = Control.SIZE_EXPAND_FILL
+		lv.add_child(art)
+		var rv := VBoxContainer.new()
+		rv.custom_minimum_size = Vector2(238, 0)
+		rv.add_theme_constant_override("separation", 2)
+		h.add_child(rv)
+		_intro_checklist(rv, 14, 20)
+		rv.add_child(UITheme.spacer(4))
+		var start := UITheme.primary_button("Clock in", "res://assets/ui/glyph_play.svg", 22)
+		start.custom_minimum_size.y = 56
+		start.pressed.connect(_intro_start)
+		rv.add_child(start)
+	else:
+		card.custom_minimum_size = Vector2(560, 0)
+		var v := VBoxContainer.new()
+		v.add_theme_constant_override("separation", 10)
+		card.add_child(v)
+		var tag := UITheme.label("JOB %d OF %d" % [level_index + 1, GameData.LEVELS.size()], 18, UITheme.GOLD, true)
+		tag.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		v.add_child(tag)
+		v.add_child(UITheme.label(vehicle["name"], 34, UITheme.INK, true))
+		v.add_child(UITheme.label(level["intro"], 19, UITheme.MUTED))
+		var art := TextureRect.new()
+		art.texture = load(vehicle["exterior"])
+		art.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		art.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		art.custom_minimum_size = Vector2(0, 250)
+		v.add_child(art)
+		_intro_checklist(v, 19, 28)
+		var start := UITheme.primary_button("Clock in", "res://assets/ui/glyph_play.svg")
+		start.pressed.connect(_intro_start)
+		v.add_child(start)
 	center_layer.add_child(card)
 	FX.pop(card)
+
+
+func _intro_start() -> void:
+	AudioFX.play("ui_click")
+	Haptics.tap()
+	intro_open = false
+	for c in center_layer.get_children():
+		c.queue_free()
+	_start_stage(0)
 
 
 func _center_card(card: Control) -> void:
@@ -359,7 +523,8 @@ func _start_stage(index: int) -> void:
 	exterior.set_wetness(0.85 if index >= 4 else 0.0)
 	canvas.progress_value = 0.0
 	canvas.reset_progress_cache()
-	_build_tool_row(st["tool"])
+	current_tool = String(st["tool"])
+	_build_tool_row(current_tool)
 	bin.visible = st["id"] == "trash"
 	damage_overlay.clear_parts()
 
@@ -384,6 +549,8 @@ func _start_stage(index: int) -> void:
 
 	FX.pop(tool_row)
 	if index == 0:
+		if not running:
+			HostBridge.send_message("level_started", {"level": level["id"]})
 		running = true
 		AudioFX.play_music("garage")
 		AudioFX.play("whoosh")
@@ -402,11 +569,10 @@ func _update_chips() -> void:
 
 func _build_tool_row(tool_id: String) -> void:
 	tool_buttons.clear()
+	percent_label = null
+	caption_label = null
 	for c in tool_row.get_children():
 		c.queue_free()
-	var ids: Array = [tool_id]
-	if tool_id == "sponge":
-		ids = ["sponge"]
 	var b := _tool_button(tool_id, true)
 	b.pressed.connect(func():
 		AudioFX.play("ui_click")
@@ -414,16 +580,28 @@ func _build_tool_row(tool_id: String) -> void:
 		canvas.set_tool(tool_id))
 	tool_row.add_child(b)
 	# Keep progress tied to the required stage, never a different layer.
-	tool_row.add_child(UITheme.label(GameData.tool(tool_id)["name"], 23, UITheme.INK, true))
+	var name_l := UITheme.label(GameData.tool(tool_id)["name"], 17 if compact else 23, UITheme.INK, true)
+	name_l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	name_l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	tool_row.add_child(name_l)
+	if compact:
+		percent_label = UITheme.label("0%", 32, UITheme.GOLD, true)
+		percent_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		tool_row.add_child(percent_label)
+		caption_label = UITheme.label("Drag on the " + ("cabin" if STAGES[stage_index]["view"] == "interior" else "car"), 14, UITheme.MUTED)
+		caption_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		caption_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		tool_row.add_child(caption_label)
 
 
 func _tool_button(tool_id: String, active: bool) -> Button:
 	var def: Dictionary = GameData.tool(tool_id)
 	var b := Button.new()
-	b.custom_minimum_size = Vector2(92, 92)
+	var px := 68 if compact else 92
+	b.custom_minimum_size = Vector2(px, px)
 	b.icon = load(def["icon"])
 	b.expand_icon = true
-	b.add_theme_constant_override("icon_max_width", 74)
+	b.add_theme_constant_override("icon_max_width", 54 if compact else 74)
 	b.tooltip_text = def["name"]
 	var col: Color = UITheme.GOLD if active else UITheme.PANEL
 	b.add_theme_stylebox_override("normal", UITheme.style(col, 26,
@@ -446,8 +624,10 @@ func _on_canvas_progress(value: float) -> void:
 
 
 func _set_progress(v: float) -> void:
-	progress = v
-	progress_bar.value = v * 100.0
+	progress = clampf(v, 0.0, 1.0)
+	progress_bar.value = progress * 100.0
+	if percent_label != null and is_instance_valid(percent_label):
+		percent_label.text = "%d%%" % int(round(progress * 100.0))
 
 
 func _spawn_trash() -> void:
@@ -705,12 +885,15 @@ func _complete_stage() -> void:
 	AudioFX.play("success")
 	Haptics.success()
 	progress_bar.value = 100.0
-	var banner := UITheme.panel(18)
+	if percent_label != null and is_instance_valid(percent_label):
+		percent_label.text = "100%"
+	var banner := UITheme.panel(14 if compact else 18)
+	var banner_w := 400.0 if compact else 480.0
 	banner.add_child(UITheme.label("Stage complete  ·  " + String(STAGES[stage_index]["title"]),
-		22, UITheme.INK, true))
+		18 if compact else 22, UITheme.INK, true))
 	banner.set_anchors_and_offsets_preset(PRESET_CENTER_TOP)
-	banner.position = Vector2(size.x * 0.5 - 240, 150)
-	banner.custom_minimum_size = Vector2(480, 0)
+	banner.position = Vector2(size.x * 0.5 - banner_w * 0.5, 66.0 if compact else 150.0)
+	banner.custom_minimum_size = Vector2(banner_w, 0)
 	overlay.add_child(banner)
 	FX.pop(banner)
 	var tw := create_tween()
@@ -750,6 +933,7 @@ func _finish_level() -> void:
 	var info := SaveManager.record_result(level_index, stars, score, elapsed,
 		trash_total, earned, strokes, int(wasted))
 	AudioFX.play("star", 1.0)
+	HostBridge.send_message("level_completed", {"level": level["id"]})
 	app.show_results({
 		"level_index": level_index,
 		"stars": stars,
@@ -767,42 +951,71 @@ func _finish_level() -> void:
 
 
 func _notification(what: int) -> void:
+	# Web portals send their own pause/resume events through HostBridge.
+	if OS.has_feature("web"):
+		return
 	if what in [NOTIFICATION_APPLICATION_PAUSED, NOTIFICATION_APPLICATION_FOCUS_OUT] and running and stage_active:
 		_ask_pause()
 
 
 func _ask_pause() -> void:
-	if not running or not stage_active:
+	if not running or not stage_active or pause_open:
 		return
 	stage_active = false
 	if drag_item != null:
 		drag_item = null
 		_place_trash()
-	var canvas := interior if interior.visible else exterior
-	var old_filter := canvas.mouse_filter
-	canvas.cancel_input()
+	_pause_canvas = interior if interior.visible else exterior
+	_pause_old_filter = _pause_canvas.mouse_filter
+	_pause_canvas.cancel_input()
+	AudioFX.stop_loop()
 	AudioFX.play("ui_back")
-	var dim := ColorRect.new()
-	dim.color = Color(0.01, 0.04, 0.06, 0.7)
-	dim.set_anchors_and_offsets_preset(PRESET_FULL_RECT)
-	dim.mouse_filter = MOUSE_FILTER_STOP
-	overlay.add_child(dim)
+	HostBridge.send_message("level_paused", {"level": level["id"]})
+	_pause_dim = ColorRect.new()
+	_pause_dim.color = Color(0.01, 0.04, 0.06, 0.72)
+	_pause_dim.set_anchors_and_offsets_preset(PRESET_FULL_RECT)
+	_pause_dim.mouse_filter = MOUSE_FILTER_STOP
+	overlay.add_child(_pause_dim)
 	center_layer.move_to_front()
-	var card := UITheme.panel(24)
+	pause_open = true
+	_build_pause_card()
+
+
+func _build_pause_card() -> void:
+	if _pause_canvas == null:
+		return
+	pause_open = true
+	overlay.mouse_filter = MOUSE_FILTER_STOP
+	var card := UITheme.panel(16 if compact else 24)
+	card.custom_minimum_size.x = 430 if compact else 0
 	var v := VBoxContainer.new()
-	v.add_theme_constant_override("separation", 12)
+	v.add_theme_constant_override("separation", 8 if compact else 12)
 	card.add_child(v)
-	v.add_child(UITheme.label("Shift paused", 30, UITheme.INK, true))
-	v.add_child(UITheme.label("Your progress on this job is not saved yet.", 18, UITheme.MUTED))
-	var resume := UITheme.primary_button("Keep working", "res://assets/ui/ic_play.svg")
+	v.add_child(UITheme.label("Shift paused", 25 if compact else 30, UITheme.INK, true))
+	var msg := UITheme.label("Your progress on this job is not saved yet.", 15 if compact else 18, UITheme.MUTED)
+	msg.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	v.add_child(msg)
+	var resume := UITheme.primary_button("Keep working", "res://assets/ui/ic_play.svg", 22 if compact else 28)
+	if compact:
+		resume.custom_minimum_size.y = 56
 	resume.pressed.connect(func():
 		AudioFX.play("ui_click")
-		canvas.mouse_filter = old_filter
+		if _pause_canvas != null and is_instance_valid(_pause_canvas):
+			_pause_canvas.mouse_filter = _pause_old_filter
 		stage_active = true
-		dim.queue_free()
-		card.queue_free())
+		pause_open = false
+		if _pause_dim != null and is_instance_valid(_pause_dim):
+			_pause_dim.queue_free()
+		if _pause_card != null and is_instance_valid(_pause_card):
+			_pause_card.queue_free()
+		_pause_dim = null
+		_pause_card = null
+		overlay.mouse_filter = MOUSE_FILTER_IGNORE
+		HostBridge.send_message("level_resumed", {"level": level["id"]}))
 	v.add_child(resume)
-	var quit := UITheme.button("Leave the bay", "res://assets/ui/ic_back.svg", 22)
+	var quit := UITheme.button("Leave the bay", "res://assets/ui/ic_back.svg", 19 if compact else 22)
+	if compact:
+		quit.custom_minimum_size.y = 50
 	quit.pressed.connect(func():
 		AudioFX.play("ui_back")
 		AudioFX.stop_loop()
@@ -810,6 +1023,7 @@ func _ask_pause() -> void:
 		app.go_menu())
 	v.add_child(quit)
 	center_layer.add_child(card)
+	_pause_card = card
 	FX.pop(card)
 
 

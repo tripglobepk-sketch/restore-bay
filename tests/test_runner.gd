@@ -74,8 +74,11 @@ func _check_assets() -> void:
 		"res://assets/tex/soft.png", "res://assets/ui/logo.svg",
 		"res://assets/ui/bin.svg", "res://assets/ui/ic_coin.svg",
 		"res://assets/ai/bg_outdoor.png", "res://assets/ai/bg_workshop.png",
-		"res://assets/audio/music_menu.wav", "res://assets/audio/music_garage.wav",
+		"res://assets/brand/emblem.png", "res://assets/brand/app_icon.png",
+		"res://assets/brand/brand_logo.png",
 	]
+	_ok(AudioFX._audio_path("res://assets/audio/music_menu") != "", "menu music missing")
+	_ok(AudioFX._audio_path("res://assets/audio/music_garage") != "", "garage music missing")
 	for t in GameData.TOOLS.keys():
 		paths.append(String(GameData.TOOLS[t]["icon"]))
 	for v in GameData.VEHICLES.keys():
@@ -100,6 +103,9 @@ func _check_screens() -> void:
 	await get_tree().process_frame
 	await get_tree().process_frame
 	_ok(main.screen != null, "menu screen did not open")
+	main.start_level(0)
+	await get_tree().process_frame
+	_ok(main.screen != null and main.screen.has_method("debug_jump"), "gameplay did not open")
 	main.go_garage()
 	await get_tree().process_frame
 	_ok(main.screen != null, "garage screen did not open")

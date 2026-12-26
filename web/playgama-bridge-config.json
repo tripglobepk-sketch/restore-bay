@@ -1,0 +1,28 @@
+{
+  "$schema": "https://bridge.playgama.com/v2/stable/schema.json",
+  "advertisement": {
+    "minimumDelayBetweenInterstitial": 60,
+    "interstitial": {
+      "preloadOnStart": "level_completed",
+      "placementFallback": "level_completed",
+      "placements": [
+        { "id": "level_completed" }
+      ]
+    },
+    "rewarded": {
+      "preloadOnStart": "coins_bonus",
+      "placementFallback": "coins_bonus",
+      "placements": [
+        { "id": "coins_bonus" }
+      ]
+    },
+    "useBuiltInErrorPopup": false
+  },
+  "supportedOrientations": ["portrait", "landscape"],
+  "game": {
+    "adaptToSafeArea": true
+  },
+  "sendAnalyticsEvents": true,
+  "payments": [],
+  "leaderboards": []
+}

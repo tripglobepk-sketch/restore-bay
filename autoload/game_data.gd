@@ -4,7 +4,7 @@ extends Node
 
 const TITLE := "RESTORE BAY"
 const SUBTITLE := "DETAIL MASTER"
-const VERSION := "1.1.0"
+const VERSION := "1.2.0"
 
 ## Cleaning tools. `layer` is the dirt layer the tool works on, `mode` says if it
 ## removes dirt, adds foam/polish or is a tap action.

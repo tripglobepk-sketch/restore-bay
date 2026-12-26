@@ -26,6 +26,29 @@ func _ready() -> void:
 	_build()
 
 
+## True for landscape, square and other short viewports. Screens switch to a
+## compact layout that fits without clipping.
+func is_compact() -> bool:
+	var vp := get_viewport().get_visible_rect().size
+	return vp.y < 820.0
+
+
+func view_size() -> Vector2:
+	return get_viewport().get_visible_rect().size
+
+
+func mute_button(px: int = 56) -> Button:
+	var path := "res://assets/ui/glyph_sound_off.svg" if AudioFX.is_muted() else "res://assets/ui/glyph_sound_on.svg"
+	var b := icon_button(path, px)
+	b.tooltip_text = "Unmute" if AudioFX.is_muted() else "Mute"
+	b.pressed.connect(func():
+		AudioFX.play("ui_click")
+		var now_muted := AudioFX.toggle_mute()
+		b.icon = load("res://assets/ui/glyph_sound_off.svg" if now_muted else "res://assets/ui/glyph_sound_on.svg")
+		b.tooltip_text = "Unmute" if now_muted else "Mute")
+	return b
+
+
 func _build() -> void:
 	font_regular = _load_font("res://assets/fonts/Poppins-Regular.ttf")
 	font_medium = _load_font("res://assets/fonts/Poppins-Medium.ttf")
@@ -194,18 +217,34 @@ func hcenter() -> HBoxContainer:
 	return h
 
 
-func coin_chip(amount: int) -> Control:
+func coin_chip(amount: int, compact: bool = false) -> Control:
 	var h := HBoxContainer.new()
-	h.add_theme_constant_override("separation", 8)
+	h.add_theme_constant_override("separation", 4 if compact else 8)
 	h.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	var icon := TextureRect.new()
 	icon.texture = load("res://assets/ui/glyph_coin.svg")
-	icon.custom_minimum_size = Vector2(44, 44)
+	icon.custom_minimum_size = Vector2(26, 26) if compact else Vector2(44, 44)
 	icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	h.add_child(icon)
-	h.add_child(label(str(amount), 28, INK, true))
+	h.add_child(label(str(amount), 18 if compact else 28, INK, true))
 	return h
+
+
+func coin_pill(amount: int, compact: bool = false) -> Control:
+	if not compact:
+		var p := card(PANEL, 24)
+		p.add_child(coin_chip(amount))
+		return p
+	var pill := PanelContainer.new()
+	var sb := style(PANEL, 14, Color(1, 1, 1, 0.14), 1, false)
+	sb.content_margin_left = 10
+	sb.content_margin_right = 10
+	sb.content_margin_top = 4
+	sb.content_margin_bottom = 4
+	pill.add_theme_stylebox_override("panel", sb)
+	pill.add_child(coin_chip(amount, true))
+	return pill
 
 
 ## Full width top bar with an optional back button, a title and the coin count.

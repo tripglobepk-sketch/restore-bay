@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <script src="playgama-bridge.js"></script>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, user-scalable=no, maximum-scale=1.0, viewport-fit=cover">
+  <meta name="theme-color" content="#07131a">
+  <title>$GODOT_PROJECT_NAME</title>
+  <link rel="icon" href="favicon.png">
+  <link rel="apple-touch-icon" href="favicon.png">
+  <style>
+    html, body { margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden; background: #07131a; }
+    body {
+      color: #f2fbff; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif;
+      touch-action: none; overscroll-behavior: none; -webkit-user-select: none; user-select: none;
+      -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent;
+    }
+    #canvas { display: block; width: 100%; height: 100%; outline: none; background: #07131a; }
+    #rb-loading {
+      position: fixed; inset: 0; z-index: 50; display: flex; flex-direction: column;
+      align-items: center; justify-content: center; text-align: center; padding: 24px; box-sizing: border-box;
+      background: radial-gradient(circle at 50% 34%, #173845 0%, #0b1c25 46%, #050d12 100%);
+    }
+    #rb-loading.done { display: none; }
+    #rb-loading img { width: min(34vw, 152px); height: auto; border-radius: 24%; box-shadow: 0 18px 44px rgba(0,0,0,.55); margin-bottom: 20px; }
+    .rb-title { font-size: clamp(28px, 7vw, 54px); font-weight: 900; letter-spacing: .14em; margin: 0; line-height: 1.05; }
+    .rb-title span { color: #ffc44d; }
+    .rb-sub { margin: 8px 0 26px; color: #8fd9cf; font-size: clamp(11px, 2.2vw, 16px); letter-spacing: .34em; font-weight: 700; }
+    .rb-track { width: min(62vw, 360px); height: 10px; border-radius: 99px; background: rgba(255,255,255,.12); overflow: hidden; }
+    .rb-fill { height: 100%; width: 8%; border-radius: 99px; background: linear-gradient(90deg, #1fa99b, #5ce6d2 60%, #ffc44d); transition: width .18s ease; }
+    .rb-status { margin-top: 16px; color: #b8d6df; font-size: clamp(12px, 2.4vw, 15px); letter-spacing: .04em; }
+    .rb-notice { margin-top: 18px; max-width: 520px; padding: 12px 16px; border-radius: 12px; background: rgba(160,50,50,.45); display: none; font-size: 14px; }
+  </style>
+  $GODOT_HEAD_INCLUDE
+</head>
+<body>
+  <canvas id="canvas" tabindex="0">Your browser does not support canvas.</canvas>
+  <div id="rb-loading" role="status" aria-live="polite">
+    <img id="rb-logo" src="brand_logo.png" alt="">
+    <h1 class="rb-title">RESTORE <span>BAY</span></h1>
+    <div class="rb-sub">DETAIL MASTER</div>
+    <div class="rb-track"><div class="rb-fill" id="rb-fill"></div></div>
+    <div class="rb-status" id="rb-status">Polishing the bay…</div>
+    <div class="rb-notice" id="rb-notice"></div>
+  </div>
+  <script src="$GODOT_URL"></script>
+  <script src="portal-config.js"></script>
+  <script src="host.js"></script>
+  <script>
+    const GODOT_CONFIG = $GODOT_CONFIG;
+    const GODOT_THREADS_ENABLED = $GODOT_THREADS_ENABLED;
+    const ENGINE = new Engine(GODOT_CONFIG);
+    (function () {
+      const loading = document.getElementById('rb-loading');
+      const fill = document.getElementById('rb-fill');
+      const status = document.getElementById('rb-status');
+      const notice = document.getElementById('rb-notice');
+      const logo = document.getElementById('rb-logo');
+      logo.addEventListener('error', function () { logo.style.display = 'none'; });
+      function fail(err) {
+        console.error(err);
+        notice.style.display = 'block';
+        notice.textContent = (err && err.message) ? err.message : String(err || 'The game could not start. Reload to try again.');
+        status.textContent = 'Startup problem';
+      }
+      const missing = Engine.getMissingFeatures({ threads: GODOT_THREADS_ENABLED });
+      if (missing.length) { fail('This browser is missing: ' + missing.join(', ')); return; }
+      const boot = async function () {
+        try {
+          if (window.RestoreBayHost && window.RestoreBayHost.init) await window.RestoreBayHost.init();
+        } catch (e) { console.warn('[RB] Host init failed', e); }
+        status.textContent = 'Polishing the bay…';
+        try {
+          await ENGINE.startGame({
+            onProgress: function (current, total) {
+              if (current > 0 && total > 0) {
+                const pct = Math.max(8, Math.min(100, Math.round((current / total) * 100)));
+                fill.style.width = pct + '%';
+                try {
+                  if (window.bridge && window.bridge.setGameLoadingProgress) window.bridge.setGameLoadingProgress(pct);
+                } catch (e) {}
+              } else {
+                fill.style.width = '38%';
+              }
+            }
+          });
+          loading.classList.add('done');
+          status.textContent = '';
+          const canvas = document.getElementById('canvas');
+          try { canvas.focus(); } catch (e) {}
+        } catch (e) { fail(e); }
+      };
+      boot();
+    }());
+  </script>
+</body>
+</html>

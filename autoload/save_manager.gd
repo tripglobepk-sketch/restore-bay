@@ -10,10 +10,25 @@ const SAVE_PATH := "user://restore_bay_profile.json"
 const SAVE_VERSION := 1
 
 var data: Dictionary = {}
+var _booted := false
 
 
 func _ready() -> void:
+	if OS.has_feature("web"):
+		# Web builds wait for HostBridge to load portal/cloud storage first.
+		data = _defaults()
+	else:
+		load_profile()
+
+
+## Called once by main after portal storage has finished loading.
+func boot() -> void:
+	if _booted:
+		return
+	_booted = true
 	load_profile()
+	coins_changed.emit(coins())
+	progress_changed.emit()
 
 
 func _defaults() -> Dictionary:
@@ -33,18 +48,28 @@ func _defaults() -> Dictionary:
 			"play_seconds": 0.0,
 			"sessions": 0,
 		},
-		"settings": {"music": 0.7, "sfx": 0.9, "haptics": true},
+		"settings": {"music": 0.7, "sfx": 0.9, "haptics": true, "muted": false},
 		"daily": {"last_ts": 0, "streak": 0},
 		"contract_day": -1,
 		"bay_level": 0,
+		"rewarded_ready_at": 0.0,
 		"selected_level": 0,
 	}
 
 
 func load_profile() -> void:
 	data = _defaults()
+	if HostBridge.uses_external_storage:
+		var cloud := HostBridge.cloud_profile()
+		if cloud != "":
+			var cloud_parsed: Variant = JSON.parse_string(cloud)
+			if typeof(cloud_parsed) == TYPE_DICTIONARY:
+				data = _merge(_defaults(), cloud_parsed as Dictionary)
+				data["version"] = SAVE_VERSION
+		return
 	if not FileAccess.file_exists(SAVE_PATH):
-		save_profile()
+		if not OS.has_feature("web"):
+			save_profile()
 		return
 	var f := FileAccess.open(SAVE_PATH, FileAccess.READ)
 	if f == null:
@@ -69,6 +94,9 @@ func _merge(base: Dictionary, over: Dictionary) -> Dictionary:
 
 
 func save_profile() -> void:
+	if HostBridge.uses_external_storage:
+		HostBridge.save_cloud(JSON.stringify(data))
+		return
 	var f := FileAccess.open(SAVE_PATH + ".tmp", FileAccess.WRITE)
 	if f == null:
 		push_warning("cannot write profile")

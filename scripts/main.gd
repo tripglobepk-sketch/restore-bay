@@ -1,23 +1,124 @@
 extends Control
-## Application root: loads the profile, owns the theme and swaps screens.
+## Application root: boots portal storage, owns the theme and swaps screens.
 
 var screen: Control
 var toast_layer: Control
+var route := "menu"
+var route_level := 0
+var route_results: Dictionary = {}
+var _last_compact := false
+var _web_ready_sent := false
+var _booted := false
 
 
 func _ready() -> void:
+	get_tree().paused = false
 	get_tree().root.theme = UITheme.theme
 	SaveManager.achievement_unlocked.connect(_on_achievement)
 	toast_layer = Control.new()
 	toast_layer.set_anchors_and_offsets_preset(PRESET_FULL_RECT)
 	toast_layer.mouse_filter = MOUSE_FILTER_IGNORE
 	add_child(toast_layer)
-	go_menu()
+	if OS.has_feature("web"):
+		await HostBridge.initialise()
+	else:
+		HostBridge.initialise()
+	SaveManager.boot()
+	_last_compact = UITheme.is_compact()
+	if not get_viewport().size_changed.is_connected(_on_viewport_resized):
+		get_viewport().size_changed.connect(_on_viewport_resized)
+	_show_route()
 	_apply_debug_link()
+	_booted = true
+	await get_tree().process_frame
+	await get_tree().process_frame
+	_send_web_ready()
 
 
-## Lets QA and the store screenshots open a job straight away, e.g.
-## index.html?level=0&stage=3  or  ?results=1
+func _send_web_ready() -> void:
+	if _web_ready_sent:
+		return
+	_web_ready_sent = true
+	HostBridge.game_ready()
+
+
+func _on_viewport_resized() -> void:
+	if not _booted:
+		return
+	var compact := UITheme.is_compact()
+	if compact == _last_compact:
+		return
+	_last_compact = compact
+	if route == "game" and screen != null and is_instance_valid(screen) and screen.has_method("on_orientation_changed"):
+		screen.on_orientation_changed(compact)
+		return
+	_show_route()
+
+
+func _show_route() -> void:
+	match route:
+		"garage":
+			_show_garage()
+		"game":
+			_show_game(route_level)
+		"results":
+			_show_results(route_results)
+		_:
+			_show_menu()
+
+
+func _show_menu() -> void:
+	var s: Control = load("res://scripts/screens/menu.gd").new()
+	s.build(self)
+	_swap(s)
+	AudioFX.play_music("menu")
+
+
+func _show_garage() -> void:
+	var s: Control = load("res://scripts/screens/garage.gd").new()
+	s.build(self)
+	_swap(s)
+	AudioFX.play_music("garage")
+
+
+func _show_game(index: int) -> void:
+	var s: Control = load("res://scripts/screens/gameplay.gd").new()
+	s.build(self, clampi(index, 0, GameData.LEVELS.size() - 1))
+	_swap(s)
+	AudioFX.play_music("garage")
+
+
+func _show_results(payload: Dictionary) -> void:
+	var s: Control = load("res://scripts/screens/results.gd").new()
+	s.build(self, payload)
+	_swap(s)
+	AudioFX.play_music("menu")
+
+
+func go_menu() -> void:
+	route = "menu"
+	_show_menu()
+
+
+func go_garage() -> void:
+	route = "garage"
+	_show_garage()
+
+
+func start_level(index: int) -> void:
+	route_level = clampi(index, 0, GameData.LEVELS.size() - 1)
+	route = "game"
+	_show_game(route_level)
+
+
+func show_results(payload: Dictionary) -> void:
+	route_results = payload
+	route = "results"
+	_show_results(payload)
+
+
+## Lets QA and store screenshots open a screen straight away, e.g.
+## index.html?level=0&stage=3 or ?results=1
 func _apply_debug_link() -> void:
 	var params: Dictionary = _debug_params()
 	if params.is_empty():
@@ -32,13 +133,13 @@ func _apply_debug_link() -> void:
 	if params.get("screen", "") == "garage":
 		go_garage()
 		return
-	if params.get("screen", "") == "shop":
-		await get_tree().process_frame
-		Modals.show_shop(self, self)
-		return
 	if params.get("screen", "") == "settings":
 		await get_tree().process_frame
 		Modals.show_settings(self, self)
+		return
+	if params.get("screen", "") == "shop":
+		await get_tree().process_frame
+		Modals.show_shop(self, self)
 		return
 	if params.has("level"):
 		start_level(int(params["level"]))
@@ -80,40 +181,11 @@ func _swap(node: Control) -> void:
 	move_child(toast_layer, get_child_count() - 1)
 	node.modulate.a = 0.0
 	node.create_tween().tween_property(node, "modulate:a", 1.0, 0.22)
-	if node.has_method("build"):
-		pass
-
-
-func go_menu() -> void:
-	var s: Control = load("res://scripts/screens/menu.gd").new()
-	s.build(self)
-	_swap(s)
-	AudioFX.play_music("menu")
-
-
-func go_garage() -> void:
-	var s: Control = load("res://scripts/screens/garage.gd").new()
-	s.build(self)
-	_swap(s)
-	AudioFX.play_music("garage")
-
-
-func start_level(index: int) -> void:
-	var s: Control = load("res://scripts/screens/gameplay.gd").new()
-	s.build(self, clampi(index, 0, GameData.LEVELS.size() - 1))
-	_swap(s)
-	AudioFX.play_music("garage")
-
-
-func show_results(payload: Dictionary) -> void:
-	var s: Control = load("res://scripts/screens/results.gd").new()
-	s.build(self, payload)
-	_swap(s)
-	AudioFX.play_music("menu")
 
 
 func toast(text: String, icon: String = "res://assets/ui/ic_trophy.svg") -> void:
 	var card := UITheme.card(Color(0.07, 0.2, 0.24, 0.96), 22)
+	card.z_index = 80
 	var h := HBoxContainer.new()
 	h.add_theme_constant_override("separation", 12)
 	card.add_child(h)
@@ -126,12 +198,14 @@ func toast(text: String, icon: String = "res://assets/ui/ic_trophy.svg") -> void
 	var v := VBoxContainer.new()
 	v.add_theme_constant_override("separation", 0)
 	h.add_child(v)
-	v.add_child(UITheme.label("Trophy unlocked", 15, UITheme.GOLD, true))
-	v.add_child(UITheme.label(text, 19, UITheme.INK, true))
+	v.add_child(UITheme.label("Restore Bay", 15, UITheme.GOLD, true))
+	var body := UITheme.label(text, 19, UITheme.INK, true)
+	body.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	v.add_child(body)
 	toast_layer.add_child(card)
 	card.set_anchors_and_offsets_preset(PRESET_CENTER_TOP)
 	card.position = Vector2(size.x * 0.5 - 220, -120)
-	card.custom_minimum_size = Vector2(440, 0)
+	card.custom_minimum_size = Vector2(minf(440.0, size.x - 36.0), 0)
 	var tw := card.create_tween()
 	tw.tween_property(card, "position:y", 24.0, 0.4).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 	tw.tween_interval(2.2)
@@ -143,5 +217,5 @@ func toast(text: String, icon: String = "res://assets/ui/ic_trophy.svg") -> void
 func _on_achievement(id: String) -> void:
 	for a in GameData.ACHIEVEMENTS:
 		if String(a["id"]) == id:
-			toast(String(a["name"]), "res://assets/ui/%s.svg" % a["icon"])
+			toast("Trophy unlocked: " + String(a["name"]), "res://assets/ui/%s.svg" % a["icon"])
 			return

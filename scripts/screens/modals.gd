@@ -17,28 +17,40 @@ static func _overlay(parent: Control) -> Control:
 
 
 static func _frame(o: Control, title: String, close: Callable) -> VBoxContainer:
+	var compact := UITheme.is_compact()
+	var view := UITheme.view_size()
 	var centre := CenterContainer.new()
 	centre.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	o.add_child(centre)
-	var card := UITheme.panel(24)
-	card.custom_minimum_size = Vector2(minf(620.0, o.size.x - 40.0), 0)
+	var card := UITheme.panel(14 if compact else 24)
+	card.custom_minimum_size = Vector2(minf(640.0, view.x - 28.0), 0)
 	centre.add_child(card)
 	var v := VBoxContainer.new()
-	v.add_theme_constant_override("separation", 12)
+	v.add_theme_constant_override("separation", 6 if compact else 10)
 	card.add_child(v)
 	var head := HBoxContainer.new()
-	var t := UITheme.label(title, 28, UITheme.INK, true)
+	var t := UITheme.label(title, 22 if compact else 28, UITheme.INK, true)
 	t.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	head.add_child(t)
-	var x := UITheme.icon_button("res://assets/ui/glyph_close.svg", 54)
+	var x := UITheme.icon_button("res://assets/ui/glyph_close.svg", 42 if compact else 54)
 	x.pressed.connect(func():
 		AudioFX.play("ui_back")
 		close.call())
 	head.add_child(x)
 	v.add_child(head)
-	card.set_meta("frame", v)
+	var scroll := ScrollContainer.new()
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	scroll.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	var max_h := view.y - (150.0 if compact else 220.0)
+	scroll.custom_minimum_size = Vector2(0, clampf(max_h, 130.0, 620.0))
+	v.add_child(scroll)
+	var inner := VBoxContainer.new()
+	inner.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	inner.add_theme_constant_override("separation", 6 if compact else 10)
+	scroll.add_child(inner)
+	card.set_meta("frame", inner)
 	FX.pop(card)
-	return v
+	return inner
 
 
 # ------------------------------------------------------------------ tools
@@ -46,23 +58,17 @@ static func show_shop(app: Node, parent: Control, on_close: Callable = Callable(
 	AudioFX.play("whoosh")
 	var o := _overlay(parent)
 	var v := _frame(o, "Tool upgrades", func(): o.queue_free(); if on_close.is_valid(): on_close.call())
-	var scroll := ScrollContainer.new()
-	scroll.custom_minimum_size = Vector2(0, 560)
-	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	v.add_child(scroll)
-	var list := VBoxContainer.new()
-	list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	list.add_theme_constant_override("separation", 12)
-	scroll.add_child(list)
-
-	var coins_label := UITheme.label("", 22, UITheme.GOLD, true)
+	var coins_label := UITheme.label("", 20, UITheme.GOLD, true)
 	coins_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	v.add_child(coins_label)
-
+	var list := VBoxContainer.new()
+	list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	list.add_theme_constant_override("separation", 8)
+	v.add_child(list)
 	var rebuild := _refresh_shop.bind(list, coins_label)
 	rebuild.call()
-
-	var done := UITheme.primary_button("Back", "")
+	var done := UITheme.primary_button("Back", "", 22)
+	done.custom_minimum_size.y = 54
 	done.pressed.connect(func():
 		AudioFX.play("ui_back")
 		o.queue_free()
@@ -133,14 +139,10 @@ static func _shop_row(tool_id: String, item: Dictionary, rebuild: Callable) -> C
 static func show_achievements(app: Node, parent: Control) -> void:
 	var o := _overlay(parent)
 	var v := _frame(o, "Trophies", func(): o.queue_free())
-	var scroll := ScrollContainer.new()
-	scroll.custom_minimum_size = Vector2(0, 500)
-	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	v.add_child(scroll)
 	var list := VBoxContainer.new()
 	list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	list.add_theme_constant_override("separation", 10)
-	scroll.add_child(list)
+	list.add_theme_constant_override("separation", 8)
+	v.add_child(list)
 	var unlocked := 0
 	for a in GameData.ACHIEVEMENTS:
 		var has := SaveManager.has_achievement(String(a["id"]))

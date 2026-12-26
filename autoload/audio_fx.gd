@@ -1,6 +1,6 @@
 extends Node
 ## Sound effects, looping tool sounds and background music.
-## Every sample was synthesised for this game (see tools/audio_gen.py).
+## Prefers OGG (shipped on web) and falls back to WAV on Android/tests.
 
 const SFX_DIR := "res://assets/audio/sfx/"
 const SFX_NAMES := ["ui_click", "ui_back", "ui_pop", "ui_error", "spray", "vacuum", "scrub",
@@ -23,8 +23,8 @@ func _ready() -> void:
 	_ensure_bus("SFX")
 	_ensure_bus("Music")
 	for n in SFX_NAMES:
-		var path: String = SFX_DIR + n + ".wav"
-		if ResourceLoader.exists(path):
+		var path := _audio_path(SFX_DIR + n)
+		if path != "":
 			_streams[n] = load(path)
 	for i in 10:
 		var p := AudioStreamPlayer.new()
@@ -38,6 +38,14 @@ func _ready() -> void:
 	_music_player.bus = "Music"
 	add_child(_music_player)
 	apply_settings()
+
+
+func _audio_path(base: String) -> String:
+	if ResourceLoader.exists(base + ".ogg"):
+		return base + ".ogg"
+	if ResourceLoader.exists(base + ".wav"):
+		return base + ".wav"
+	return ""
 
 
 func _ensure_bus(bus_name: String) -> void:
@@ -57,14 +65,33 @@ func _process(delta: float) -> void:
 
 func apply_settings() -> void:
 	var s: Dictionary = SaveManager.settings()
+	if s.is_empty():
+		s = {"music": 0.7, "sfx": 0.9, "muted": false}
 	var sfx_vol := clampf(float(s.get("sfx", 0.9)), 0.0, 1.0)
 	var mus_vol := clampf(float(s.get("music", 0.7)), 0.0, 1.0)
+	var user_muted := bool(s.get("muted", false))
 	var sfx_bus := AudioServer.get_bus_index("SFX")
 	var mus_bus := AudioServer.get_bus_index("Music")
-	AudioServer.set_bus_volume_db(sfx_bus, linear_to_db(maxf(sfx_vol, 0.0001)))
-	AudioServer.set_bus_mute(sfx_bus, sfx_vol <= 0.001)
-	AudioServer.set_bus_volume_db(mus_bus, linear_to_db(maxf(mus_vol * 0.8, 0.0001)))
-	AudioServer.set_bus_mute(mus_bus, mus_vol <= 0.001)
+	if sfx_bus >= 0:
+		AudioServer.set_bus_volume_db(sfx_bus, linear_to_db(maxf(sfx_vol, 0.0001)))
+		AudioServer.set_bus_mute(sfx_bus, sfx_vol <= 0.001)
+	if mus_bus >= 0:
+		AudioServer.set_bus_volume_db(mus_bus, linear_to_db(maxf(mus_vol * 0.8, 0.0001)))
+		AudioServer.set_bus_mute(mus_bus, mus_vol <= 0.001)
+	# Master silence: user mute button, host mute (YouTube/portal) or a host ad.
+	var silent := user_muted or not HostBridge.audio_enabled or HostBridge.host_paused
+	AudioServer.set_bus_mute(0, silent)
+
+
+func is_muted() -> bool:
+	return bool(SaveManager.settings().get("muted", false))
+
+
+func toggle_mute() -> bool:
+	var now_muted := not is_muted()
+	SaveManager.set_setting("muted", now_muted)
+	apply_settings()
+	return now_muted
 
 
 func _looped(stream: AudioStream) -> AudioStream:
@@ -73,6 +100,8 @@ func _looped(stream: AudioStream) -> AudioStream:
 		w.loop_mode = AudioStreamWAV.LOOP_FORWARD
 		w.loop_begin = 0
 		w.loop_end = int(w.get_length() * w.mix_rate)
+	elif stream is AudioStreamOggVorbis:
+		(stream as AudioStreamOggVorbis).loop = true
 	return stream
 
 
@@ -108,8 +137,8 @@ func play_music(track: String) -> void:
 	if track == _music_name and _music_player.playing:
 		return
 	_music_name = track
-	var path := "res://assets/audio/music_" + track + ".wav"
-	if not ResourceLoader.exists(path):
+	var path := _audio_path("res://assets/audio/music_" + track)
+	if path == "":
 		return
 	_music_player.stop()
 	_music_player.stream = _looped(load(path))
