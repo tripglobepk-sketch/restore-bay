@@ -134,7 +134,7 @@ jobs:
           "$GODOT_BIN" --headless --path . --export-release "Web" build/web/index.html 2>&1 | tee build-web.log
           test -f build/web/index.pck
           python3 tools/web_prepare.py | tee web-bundle.txt
-          (cd build/web && zip -q -r ../restore-bay-playable.zip .)
+          (cd build/web && zip -q -r ../restore-bay-playable.zip . -x 'promo/*')
           test -s build/restore-bay-playable.zip
           cp build/restore-bay-playable.zip build/web/restore-bay-playable.zip
           # The static preview serves index.html from raw.githack (which blocks

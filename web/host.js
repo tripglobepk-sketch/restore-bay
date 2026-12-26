@@ -90,7 +90,7 @@
     if (!H.usesStorage) return;
     H.pendingSave = json;
     if (H.saveTimer) clearTimeout(H.saveTimer);
-    H.saveTimer = setTimeout(H.flushSave, 350);
+    H.saveTimer = setTimeout(H.flushSave, 500);
   };
 
   H.gameReady = function () {
